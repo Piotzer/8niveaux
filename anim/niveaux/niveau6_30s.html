@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Niveau 6 — Mage — 30 s</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;background:#111;height:100%}body{display:flex;align-items:center;justify-content:center}
+svg{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}body.capture svg{width:1080px;height:1080px}</style>
+</head><body>
+<svg id="s" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="textes.js"></script>
+<script src="personnage.js"></script>
+<script>
+/* NIVEAU 6 — MAGE : traité comme une métaphore de l'attention. Au crépuscule, son calme apaise le vent,
+   transforme une dispute en musique et fait pousser des fleurs là où il pose le regard. */
+window.DURATION = 30;
+const TXT=T(6,{title:'Niveau 6 — Mage', a:'C’est ta faute !', b:'Non, la tienne !',
+  endTitle:'Niveau 6 — Mage', endSub:'Là où va l’attention, la vie pousse.'});
+const CX=540;
+const FLOWERS=[[400,945],[690,955],[300,1005],[790,1015],[465,1035],[620,1040],[185,965],[905,975]];
+const FCOL=['#FF8FA3','#FFD166','#8ECAE6','#CDB4DB'];
+const CAM=[[0,[1.2,540,700]],[4.5,[1.2,540,700]],[6,[1,540,560]],[18.4,[1,540,560]],[19.4,[1.12,540,760]],[24.5,[1.12,540,760]],[25.5,[1,540,540]],[30,[1,540,540]]];
+
+function spiky(cx,cy,w,h,amp,fill,stroke,inner){
+  const N=30, pts=[];
+  for(let i=0;i<N;i++){ const a=2*Math.PI*i/N, e=i%2?amp:0; pts.push(`${cx+Math.cos(a)*(w/2+e)},${cy+Math.sin(a)*(h/2+e*0.7)}`); }
+  return `<polygon points="${pts.join(' ')}" fill="${fill}" stroke="${stroke}" stroke-width="5" stroke-linejoin="round"/>${inner}`;
+}
+
+function render(t){
+  const P=[];
+  const night=ramp(t,25,28);
+  steppe(P,{a:'dusk',b:'night',k:night,t,sway:1-0.85*ramp(t,5,11),stars:ramp(t,25,28.2),sun:[300,lerp(600,700,ramp(t,0,25)),50,'#F4A261']});
+  if(night>0) P.push(`<circle cx="820" cy="160" r="34" fill="#FFF6D8" opacity="${night}"/><circle cx="834" cy="150" r="30" fill="${lerpCol(STEPPE.dusk.top,STEPPE.night.top,night)}" opacity="${night}"/>`);
+  P.push(yurt(880,712,0.6,'#E9E1D3'));
+  // tapis
+  P.push(`<ellipse cx="${CX}" cy="905" rx="160" ry="28" fill="#C2505A" stroke="${INK}" stroke-width="5"/><ellipse cx="${CX}" cy="905" rx="118" ry="17" fill="none" stroke="#FFD166" stroke-width="4" stroke-dasharray="10 8"/>`);
+  // ondes visibles : son calme se propage
+  const wave=ramp(t,5,6)*(1-0.6*ramp(t,11,12));
+  if(wave>0) for(let i=0;i<5;i++){ const r=((t-5)*60+i*90)%450+40; P.push(`<ellipse cx="${CX}" cy="780" rx="${r}" ry="${r*0.55}" fill="none" stroke="#FFE08A" stroke-width="4" opacity="${(1-r/490)*0.6*wave}"/>`); }
+
+  // visiteurs qui se disputent, puis s'assoient
+  const v1x=kf([[10.8,-120],[11.8,250]],t), v2x=kf([[10.8,1200],[11.8,830]],t);
+  const sit=ramp(t,16.2,17.0);
+  const mood1=(t>12&&t<15.3)?'talk':(t>15.6?'smile':'worried');
+  if(t>10.8){
+    P.push(visitor(v1x,900,V1COL,SKIN,1,9,mood1,1,'',0,0,sit));
+    P.push(visitor(v2x,900,V2COL,SKIN2,2,-9,(t>12.8&&t<15.3)?'talk':(t>15.6?'smile':'worried'),1,'',0,0,sit));
+  }
+
+  // le personnage, assis en tailleur
+  let arms='knees', face='closed', look=0;
+  if(t>14.2&&t<25){ face='calm'; look=t<15.4?-8:(t<16.8?8:0); }
+  if(t>18.2&&t<24.8){ arms='ground';
+    const i=Math.min(7,Math.max(0,Math.floor((t-18.6)/0.7))); look=FLOWERS[i][0]<CX?-8:8; }
+  P.push(person(CX,980,{level:6,lotus:true,arms,face,look,shadow:false,bob:Math.sin(t*1.6)*2}));
+  // fleurs qui s'ouvrent là où va son regard
+  FLOWERS.forEach(([x,y],i)=>P.push(flower(x,y,clamp((t-(18.6+i*0.7))/0.8),FCOL[i%4])));
+
+  // bulles : piquantes et rouges, puis rondes, en musique
+  const soft=ramp(t,14.6,15.6);
+  const bubbleAt=(x,a,b,txt)=>{ const k=win(t,a,b,0.2); if(k<=0) return;
+    const amp=22*(1-soft), fill=lerpCol('#FFCCD5','#FFFFFF',soft), stroke=lerpCol('#E63946',INK,soft);
+    const rise=ramp(t,16.6,17.8)*60;
+    const inner=`<g opacity="${1-soft}">${label(x,456-rise,txt,28,'#C1121F',800,272)}</g><g opacity="${soft}">${label(x,462-rise,'♪ ♫ ♪',40,INK,700)}</g>`;
+    P.push(`<g opacity="${k}">${spiky(x,445-rise,300,90,amp,fill,stroke,inner)}</g>`); };
+  bubbleAt(v1x+40,12.0,17.9,TXT.a);
+  bubbleAt(v2x-40,12.8,17.9,TXT.b);
+  document.getElementById('s').innerHTML=camera(P,CAM,t)+overlay(t,TXT.title,400,28.0,'#C2505A',TXT.endTitle,TXT.endSub);
+}
+boot(render);
+</script>
+</body></html>

@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Niveau 2 — Combattant — 30 s</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html,body{margin:0;background:#111;height:100%}
+  body{display:flex;align-items:center;justify-content:center}
+  svg{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}
+  body.capture svg{width:1080px;height:1080px}
+</style>
+</head><body>
+<svg id="s" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="textes.js"></script>
+<script>
+/* NIVEAU 2 — COMBATTANT. Même principe que le niveau 1 : render(t) dessine l'instant t. */
+window.DURATION = 30;
+
+/* ---------- COULEURS ---------- */
+const INK='#2B2D42', WALL='#F6EBD9', FLOOR='#E2C9A2', WOOD='#8D5B3C', SKIN='#F5C9A3', SKIN2='#C98B5A';
+const SHIRT='#FFFFFF', TIE='#E63946', PANTS='#34495E', SKY='#8ECAE6', V1COL='#2A9D8F', V2COL='#E9C46A', CARD='#252D5C';
+const FONT=FONT_L;
+
+/* ---------- TEXTES ---------- */
+const TXT=T(2,{title:'Niveau 2 — Combattant', motto:'Plus je travaille, plus je gagne !', v1:'J’ai eu une promotion !',
+  me1:'Moi aussi, bientôt !', v2:'On prend un café ?', me2:'Pas le temps !', why:'À quoi bon ?',
+  endTitle:'Niveau 2 — Combattant', endSub:'Plus vite, plus fort… mais pour quoi ?'});
+const PILL=Math.max(560,textW(TXT.title,44,700)+64);
+
+/* ---------- OUTILS ---------- */
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const ease=x=>{x=clamp(x);return x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2};
+const ramp=(t,a,b)=>ease((t-a)/(b-a));
+const lerp=(a,b,k)=>a+(b-a)*k;
+const win=(t,a,b,f=0.2)=>clamp(Math.min((t-a)/f,(b-t)/f));
+function lin(keys,t){ if(t<=keys[0][0])return keys[0][1];
+  for(let i=0;i<keys.length-1;i++){const[t0,v0]=keys[i],[t1,v1]=keys[i+1];
+    if(t<=t1){const k=(t-t0)/(t1-t0);return Array.isArray(v0)?v0.map((v,j)=>lerp(v,v1[j],k)):lerp(v0,v1,k);}}
+  return keys[keys.length-1][1];}
+function kf(keys,t){ if(t<=keys[0][0])return keys[0][1];
+  for(let i=0;i<keys.length-1;i++){const[t0,v0]=keys[i],[t1,v1]=keys[i+1];
+    if(t<=t1){const k=ease((t-t0)/(t1-t0));return Array.isArray(v0)?v0.map((v,j)=>lerp(v,v1[j],k)):lerp(v0,v1,k);}}
+  return keys[keys.length-1][1];}
+const label=(x,y,s,size=34,col=INK,w=600,maxW=0)=>`<text x="${x}" y="${y}" text-anchor="middle" font-family="${FONT}" font-weight="${w}" font-size="${maxW?fitSize(s,size,w,maxW):size}" fill="${col}">${s}</text>`;
+function bubble(x,y,w,h,tx,ty,inner,scale=1){const cx=x+w/2,cy=y+h/2;
+  return `<g transform="translate(${cx},${cy}) scale(${scale}) translate(${-cx},${-cy})">
+   <path d="M${cx-22},${y+h-4} L${tx},${ty} L${cx+22},${y+h-4} Z" fill="#fff" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+   <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${Math.min(40,h/2)}" fill="#fff" stroke="${INK}" stroke-width="5"/>
+   <rect x="${cx-19}" y="${y+h-8}" width="38" height="10" fill="#fff"/>${inner}</g>`;}
+const say=(P,t,a,b,cx,y,w,tx,ty,text)=>{const k=win(t,a,b,0.15); if(LANG!=='fr'){ w=Math.max(w,Math.min(980,textW(text,34,600)+56)); cx=Math.min(Math.max(cx,w/2+20),1060-w/2); } if(k>0) P.push(`<g opacity="${k}">${bubble(cx-w/2,y,w,76,tx,ty,label(cx,y+51,text),0.6+0.4*k)}</g>`);};
+
+/* ---------- SCÉNARIO ---------- */
+// course : position x du personnage (les pieds) au fil du temps
+const RUN=[[2.0,330],[3.7,820],[5.2,250],[6.6,820],[8.1,400],[12.3,400],[12.9,200],[13.8,830],[14.6,220],[15.5,830],
+  [16.3,220],[17.1,830],[17.9,220],[18.6,700],[19.25,560]];
+const FEET=905;
+const V1X=[[8.3,690],[9.0,640],[12.4,640],[13.3,690]];
+const V2X=[[13.6,690],[14.2,650],[17.6,650],[18.5,690]];
+const CAM=[[0,[1.2,330,600]],[1.4,[1.2,330,600]],[2.3,[1,540,540]],[8.6,[1,540,540]],[9.2,[1.15,540,600]],[12.2,[1.15,540,600]],
+  [12.8,[1,540,540]],[19.2,[1,540,540]],[19.8,[1.28,560,700]],[23.6,[1.28,560,700]],[24.4,[1.12,430,560]],[30,[1.12,430,560]]];
+
+/* ---------- PERSONNAGE DEBOUT ---------- */
+function stander(x,feet,o){
+  // o: {phase, run(0-1), dir(+1/-1), lean, face:'neutral'|'clench'|'tired'|'startled'|'up', papers, op, sweat}
+  const ph=o.phase||0, run=o.run||0, dir=o.dir||1;
+  const swing=Math.sin(ph)*34*run, hipY=feet-100;
+  const leg=(ang,col)=>{const a=ang*Math.PI/180, fx=x+Math.sin(a)*100, fy=hipY+Math.cos(a)*100;
+    return `<line x1="${x}" y1="${hipY}" x2="${fx}" y2="${fy}" stroke="${INK}" stroke-width="30" stroke-linecap="round"/>
+            <line x1="${x}" y1="${hipY}" x2="${fx}" y2="${fy}" stroke="${col}" stroke-width="19" stroke-linecap="round"/>
+            <ellipse cx="${fx+8}" cy="${fy+2}" rx="20" ry="10" fill="${INK}"/>`;};
+  const bob=-Math.abs(Math.sin(ph))*10*run;
+  const lean=(o.lean!=null?o.lean:12*run);
+  let face='';
+  const ex=o.face==='up'?-6:4, ey=o.face==='up'?-8:0;
+  if(o.face==='tired') face=`<path d="M-24,-182 h16 M8,-182 h16" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M-10,-150 q10,-8 20,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+  else if(o.face==='startled') face=`<circle cx="-16" cy="-182" r="10" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="16" cy="-182" r="10" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="-14" cy="-182" r="4" fill="${INK}"/><circle cx="18" cy="-182" r="4" fill="${INK}"/><ellipse cx="2" cy="-150" rx="9" ry="11" fill="${INK}"/>`;
+  else {
+    face=`<circle cx="${-16+ex}" cy="${-182+ey}" r="7" fill="${INK}"/><circle cx="${16+ex}" cy="${-182+ey}" r="7" fill="${INK}"/>
+      <line x1="${-30+ex}" y1="${-204+ey}" x2="${-6+ex}" y2="${-196+ey}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
+      <line x1="${6+ex}" y1="${-196+ey}" x2="${30+ex}" y2="${-204+ey}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>`;
+    if(o.face==='clench') face+=`<rect x="${-16+ex}" y="-160" width="32" height="16" rx="4" fill="#fff" stroke="${INK}" stroke-width="4"/><path d="M${-6+ex},-160 v16 M${6+ex},-160 v16" stroke="${INK}" stroke-width="3"/>`;
+    else if(o.face==='up') face+=`<circle cx="${ex}" cy="-150" r="6" fill="${INK}"/>`;
+    else face+=`<path d="M${-12+ex},-150 h24" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+  }
+  const sweat=o.sweat?[0,1].map(i=>{const p=((o.t*2.2+i*0.5)%1);return `<path d="M${-58-p*16},${-205+p*40} q8,14 0,20 q-8,-6 0,-20Z" fill="#8ECAE6" stroke="${INK}" stroke-width="3" opacity="${(1-p)*o.sweat}"/>`;}).join(''):'';
+  const papers=o.papers?`<g transform="translate(46,-70)"><rect x="-10" y="-62" width="56" height="70" rx="4" fill="#fff" stroke="${INK}" stroke-width="4"/>
+      <rect x="-6" y="-70" width="56" height="70" rx="4" fill="#fff" stroke="${INK}" stroke-width="4"/>
+      <path d="M4,-54 h34 M4,-42 h34 M4,-30 h24" stroke="#ADB5BD" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="-8" cy="-20" r="15" fill="${SKIN}" stroke="${INK}" stroke-width="4"/><circle cx="50" cy="-20" r="15" fill="${SKIN}" stroke="${INK}" stroke-width="4"/></g>`
+    :`<line x1="30" y1="-112" x2="${40+run*10}" y2="-40" stroke="${INK}" stroke-width="30" stroke-linecap="round"/><line x1="30" y1="-112" x2="${40+run*10}" y2="-40" stroke="${SHIRT}" stroke-width="19" stroke-linecap="round"/><circle cx="${40+run*10}" cy="-36" r="15" fill="${SKIN}" stroke="${INK}" stroke-width="4"/>`;
+  return `<g opacity="${o.op==null?1:o.op}" transform="translate(${x},0) scale(${dir},1) translate(${-x},0)">
+    <ellipse cx="${x}" cy="${feet+12}" rx="62" ry="12" fill="#000" opacity=".12"/>
+    ${leg(-swing,PANTS)}${leg(swing,PANTS)}
+    <g transform="translate(${x},${hipY+bob}) rotate(${lean})">
+      <rect x="-44" y="-132" width="88" height="140" rx="36" fill="${SHIRT}" stroke="${INK}" stroke-width="6"/>
+      <path d="M0,-128 l-9,14 9,58 9,-58z" fill="${TIE}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+      <circle cx="0" cy="-176" r="50" fill="${SKIN}" stroke="${INK}" stroke-width="6"/>
+      <path d="M-49,-185 A50,50 0 0 1 49,-185 Q0,-206 -49,-185Z" fill="#3D2B22"/>
+      ${face}${sweat}${papers}
+    </g></g>`;
+}
+function sitter(x,floor,t,lookUp){
+  // assis par terre, épuisé, jambes en avant
+  const br=Math.sin(t*5)*3, lu=lookUp?1:0;
+  return `<g><ellipse cx="${x+30}" cy="${floor+10}" rx="110" ry="12" fill="#000" opacity=".12"/>
+   <line x1="${x}" y1="${floor-14}" x2="${x+120}" y2="${floor-8}" stroke="${INK}" stroke-width="30" stroke-linecap="round"/><line x1="${x}" y1="${floor-14}" x2="${x+120}" y2="${floor-8}" stroke="${PANTS}" stroke-width="19" stroke-linecap="round"/>
+   <line x1="${x}" y1="${floor-14}" x2="${x+104}" y2="${floor-2}" stroke="${INK}" stroke-width="30" stroke-linecap="round"/><line x1="${x}" y1="${floor-14}" x2="${x+104}" y2="${floor-2}" stroke="${PANTS}" stroke-width="19" stroke-linecap="round"/>
+   <g transform="translate(${x},${floor-14+br}) rotate(${-10+lu*-6})">
+     <rect x="-44" y="-132" width="88" height="140" rx="36" fill="${SHIRT}" stroke="${INK}" stroke-width="6"/>
+     <path d="M0,-128 l-9,14 9,58 9,-58z" fill="${TIE}" stroke="${INK}" stroke-width="3" transform="rotate(14,0,-128)"/>
+     <line x1="-30" y1="-110" x2="-58" y2="-8" stroke="${INK}" stroke-width="30" stroke-linecap="round"/><line x1="-30" y1="-110" x2="-58" y2="-8" stroke="${SHIRT}" stroke-width="19" stroke-linecap="round"/>
+     <line x1="30" y1="-110" x2="58" y2="-8" stroke="${INK}" stroke-width="30" stroke-linecap="round"/><line x1="30" y1="-110" x2="58" y2="-8" stroke="${SHIRT}" stroke-width="19" stroke-linecap="round"/>
+     <circle cx="0" cy="-176" r="50" fill="${SKIN}" stroke="${INK}" stroke-width="6"/>
+     <path d="M-49,-185 A50,50 0 0 1 49,-185 Q0,-206 -49,-185Z" fill="#3D2B22"/>
+     ${lookUp?`<circle cx="-22" cy="-188" r="7" fill="${INK}"/><circle cx="10" cy="-188" r="7" fill="${INK}"/><circle cx="-6" cy="-150" r="6" fill="${INK}"/>`
+       :`<path d="M-24,-180 h16 M8,-180 h16" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><ellipse cx="0" cy="-150" rx="8" ry="${6+Math.abs(br)*2}" fill="${INK}"/>`}
+   </g></g>`;
+}
+function visitor(x,feet,body,skin,hairType,look,mood,op,prop='',shrug=0){
+  const hy=feet-235;
+  const hair=hairType===1
+    ? `<circle cx="${x-26}" cy="${hy-32}" r="18" fill="#6B4226"/><circle cx="${x}" cy="${hy-42}" r="20" fill="#6B4226"/><circle cx="${x+26}" cy="${hy-32}" r="18" fill="#6B4226"/>`
+    : `<circle cx="${x+8}" cy="${hy-50}" r="20" fill="#222"/><path d="M${x-44},${hy-6} A44,44 0 0 1 ${x+44},${hy-6} Q${x},${hy-30} ${x-44},${hy-6}Z" fill="#222"/>`;
+  const mouth = mood==='proud' ? `<path d="M${x+look-14},${hy+16} Q${x+look},${hy+32} ${x+look+14},${hy+16}Z" fill="${INK}"/>`
+    : mood==='meh' ? `<path d="M${x+look-12},${hy+22} h24" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
+    : `<path d="M${x+look-12},${hy+18} Q${x+look},${hy+28} ${x+look+12},${hy+18}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
+  const ay=-60*shrug;
+  return `<g opacity="${op}">
+   <ellipse cx="${x}" cy="${feet+6}" rx="58" ry="12" fill="#000" opacity=".12"/>
+   <ellipse cx="${x-50}" cy="${feet-110+ay}" rx="14" ry="38" fill="${body}" stroke="${INK}" stroke-width="5" transform="rotate(${-40*shrug},${x-50},${feet-110+ay})"/>
+   <ellipse cx="${x+50}" cy="${feet-110+ay}" rx="14" ry="38" fill="${body}" stroke="${INK}" stroke-width="5" transform="rotate(${40*shrug},${x+50},${feet-110+ay})"/>
+   <rect x="${x-46}" y="${feet-190}" width="92" height="190" rx="42" fill="${body}" stroke="${INK}" stroke-width="5"/>${prop}
+   <circle cx="${x}" cy="${hy}" r="44" fill="${skin}" stroke="${INK}" stroke-width="5"/>${hair}
+   <circle cx="${x+look-15}" cy="${hy-2}" r="6" fill="${INK}"/><circle cx="${x+look+15}" cy="${hy-2}" r="6" fill="${INK}"/>${mouth}</g>`;
+}
+const trophy=(x,y)=>`<g transform="translate(${x},${y})"><path d="M-26,-50 h52 v14 a26,26 0 0 1 -52,0z" fill="#FFD166" stroke="${INK}" stroke-width="4"/>
+  <path d="M-26,-44 q-16,0 -14,14 q2,10 14,10 M26,-44 q16,0 14,14 q-2,10 -14,10" fill="none" stroke="${INK}" stroke-width="4"/>
+  <rect x="-6" y="-12" width="12" height="16" fill="#FFD166" stroke="${INK}" stroke-width="3"/><rect x="-20" y="4" width="40" height="10" rx="3" fill="#FFD166" stroke="${INK}" stroke-width="4"/>
+  <path d="M-34,-64 l6,6 M34,-64 l-6,6 M0,-72 v8" stroke="#FFB703" stroke-width="4" stroke-linecap="round"/></g>`;
+
+/* ---------- FEUILLES QUI VOLENT ---------- */
+const SHEETS=Array.from({length:9},(_,i)=>{let s=(i+3)*2654435761%1000/1000;return{vx:(s-0.5)*520, vy:-380-((i*137)%200), w:(i%2?1:-1)*(200+i*40), lx:(i*71)%120-60};});
+
+/* ---------- L'IMAGE À L'INSTANT t ---------- */
+function render(t){
+  const P=[];
+  // décor de jour
+  P.push(`<rect width="1080" height="770" fill="${WALL}"/><rect y="770" width="1080" height="310" fill="${FLOOR}"/>`);
+  for(let i=0;i<6;i++) P.push(`<line x1="0" y1="${820+i*48}" x2="1080" y2="${820+i*48}" stroke="#D4B88E" stroke-width="4"/>`);
+  P.push(`<rect y="752" width="1080" height="20" fill="#CFAE82"/>`);
+  P.push(`<rect x="110" y="150" width="230" height="200" rx="10" fill="${SKY}" stroke="${INK}" stroke-width="6"/>
+    <circle cx="275" cy="210" r="30" fill="#FFD166"/>
+    <g fill="#fff"><circle cx="160" cy="292" r="16"/><circle cx="182" cy="284" r="20"/><circle cx="204" cy="294" r="14"/></g>
+    <line x1="225" y1="150" x2="225" y2="350" stroke="#fff" stroke-width="10"/><line x1="110" y1="250" x2="340" y2="250" stroke="#fff" stroke-width="10"/>
+    <rect x="110" y="150" width="230" height="200" rx="10" fill="none" stroke="${INK}" stroke-width="6"/>`);
+  // étagère + réveil qui sonne
+  const ring=win(t,0,1.7,0.05), rs=ring?Math.sin(t*70)*7:0;
+  P.push(`<rect x="90" y="470" width="190" height="14" rx="4" fill="${WOOD}" stroke="${INK}" stroke-width="5"/>
+    <g transform="translate(${185+rs},432) rotate(${rs})">
+      <circle cx="-20" cy="-30" r="12" fill="#ADB5BD" stroke="${INK}" stroke-width="4"/><circle cx="20" cy="-30" r="12" fill="#ADB5BD" stroke="${INK}" stroke-width="4"/>
+      <circle cx="0" cy="0" r="32" fill="#E63946" stroke="${INK}" stroke-width="5"/><circle cx="0" cy="0" r="23" fill="#fff"/>
+      <path d="M0,0 v-16 M0,0 h12" stroke="${INK}" stroke-width="4" stroke-linecap="round"/>
+      <path d="M-18,30 l-8,10 M18,30 l8,10" stroke="${INK}" stroke-width="5" stroke-linecap="round"/></g>`);
+  if(ring>0) P.push(`<g opacity="${ring}">${label(185+rs*2,372,TXT.ring||'DRING !',40,'#E63946',800)}
+    <path d="M130,420 q-14,10 0,22 M240,420 q14,10 0,22 M118,410 q-24,22 0,42 M252,410 q24,22 0,42" fill="none" stroke="#E63946" stroke-width="5" stroke-linecap="round"/></g>`);
+  // horloge murale : le temps s'emballe pendant la course
+  const spin = t<2 ? 0 : (t<19.3 ? (t-2)*(500+ (t>12.3?400:0)) : 17.3*500+7*400);
+  P.push(`<g transform="translate(690,320)"><circle r="44" fill="#fff" stroke="${INK}" stroke-width="6"/>
+    ${[0,90,180,270].map(a=>`<line x1="0" y1="-36" x2="0" y2="-30" stroke="${INK}" stroke-width="4" transform="rotate(${a})"/>`).join('')}
+    <line x1="0" y1="0" x2="0" y2="-32" stroke="${INK}" stroke-width="5" stroke-linecap="round" transform="rotate(${spin})"/>
+    <line x1="0" y1="0" x2="0" y2="-20" stroke="${INK}" stroke-width="6" stroke-linecap="round" transform="rotate(${spin/12+120})"/>
+    <circle r="5" fill="${INK}"/></g>`);
+  if(t>2.5&&t<19.3) P.push(`<path d="M750,300 q14,20 0,40 M762,292 q20,28 0,56" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" opacity=".5"/>`);
+  // cadre, porte, télé éteinte
+  P.push(`<g transform="rotate(${-4},475,195)"><line x1="445" y1="230" x2="475" y2="195" stroke="${INK}" stroke-width="3"/><line x1="505" y1="230" x2="475" y2="195" stroke="${INK}" stroke-width="3"/>
+    <rect x="420" y="230" width="110" height="86" rx="6" fill="#fff" stroke="${INK}" stroke-width="6"/><path d="M475,296 l-24,-24 a14,14 0 0 1 24,-14 a14,14 0 0 1 24,14 Z" fill="#E76F51"/></g>`);
+  const door=ramp(t,8.0,8.3)-ramp(t,13.3,13.5)+ramp(t,13.5,13.7)-ramp(t,18.5,18.8);
+  const dw=160*(1-0.85*door);
+  P.push(`<rect x="610" y="400" width="160" height="360" fill="#FFE8B0" stroke="${INK}" stroke-width="6"/>
+    <rect x="610" y="400" width="${dw}" height="360" fill="#C08552" stroke="${INK}" stroke-width="6"/>
+    ${dw>40?`<circle cx="${610+dw-24}" cy="590" r="9" fill="#FFD166" stroke="${INK}" stroke-width="4"/>`:''}`);
+  P.push(`<rect x="815" y="700" width="210" height="70" rx="8" fill="${WOOD}" stroke="${INK}" stroke-width="6"/><rect x="825" y="560" width="190" height="142" rx="16" fill="${INK}"/><rect x="840" y="575" width="160" height="110" rx="8" fill="#14161F"/>`);
+  // lit défait
+  const lyingOp=1-clamp((t-1.45)/0.15);
+  P.push(`<rect x="60" y="560" width="38" height="215" rx="14" fill="${WOOD}" stroke="${INK}" stroke-width="6"/>
+    <rect x="80" y="738" width="515" height="38" rx="10" fill="${WOOD}" stroke="${INK}" stroke-width="6"/>
+    <rect x="92" y="700" width="490" height="46" rx="14" fill="#F1FAEE" stroke="${INK}" stroke-width="6"/>
+    <ellipse cx="142" cy="694" rx="64" ry="25" fill="#fff" stroke="${INK}" stroke-width="6"/>`);
+  if(lyingOp>0){
+    const sx=t>0.5?1:0;
+    P.push(`<g opacity="${lyingOp}" transform="translate(300,700) rotate(-80)">
+      <rect x="-44" y="-132" width="88" height="150" rx="38" fill="#E76F51" stroke="${INK}" stroke-width="6"/>
+      <circle cx="0" cy="-176" r="50" fill="${SKIN}" stroke="${INK}" stroke-width="6"/><path d="M-49,-185 A50,50 0 0 1 49,-185 Q0,-206 -49,-185Z" fill="#3D2B22"/>
+      ${sx?`<circle cx="-17" cy="-180" r="10" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="17" cy="-180" r="10" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="-17" cy="-180" r="4" fill="${INK}"/><circle cx="17" cy="-180" r="4" fill="${INK}"/>`
+          :`<path d="M-26,-180 q9,8 18,0 M8,-180 q9,8 18,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`}</g>`);
+  }
+  P.push(`<path d="M186,748 L186,648 Q186,626 216,626 L520,640 Q575,650 578,690 L580,748 Z" fill="#457B9D" stroke="${INK}" stroke-width="6" stroke-linejoin="round" transform="${t>1.5?'translate(40,10) rotate(4,380,700)':''}"/>
+    <rect x="572" y="650" width="34" height="126" rx="12" fill="${WOOD}" stroke="${INK}" stroke-width="6"/>`);
+
+  // visites
+  const v1x=kf(V1X,t), v1op=clamp((t-8.25)/0.2)*clamp((13.45-t)/0.2);
+  if(v1op>0) P.push(visitor(v1x,860,V1COL,SKIN,1,-9,'proud',v1op,trophy(v1x+2,860-100)));
+  const v2x=kf(V2X,t), v2op=clamp((t-13.55)/0.2)*clamp((18.65-t)/0.2);
+  if(v2op>0) P.push(visitor(v2x,860,V2COL,SKIN2,2,(t>17.5?9:-9),t>16.7?'meh':'smile',v2op,'',win(t,16.8,17.7,0.15)));
+
+  // le personnage
+  const jump=clamp((t-1.5)/0.5);
+  if(t>=1.5 && t<19.25){
+    let x,run,dir=1,face='neutral',papers=t>2.0,lean=null;
+    if(t<2.0){ x=330; run=0; face='startled'; }
+    else { x=lin(RUN,t); const dx=lin(RUN,t+0.02)-x; dir=dx<-0.3?-1:1; run=Math.abs(dx)>0.3?1:0;
+      if(t>8.1&&t<12.3){ dir=1; face=(t>10.6?'clench':'neutral'); } }
+    const fast=t>12.3?1.45:1;
+    const hop=t<2.0?-Math.sin(jump*Math.PI)*120:0;
+    const tired=clamp((t-14)/5);
+    P.push(stander(x,FEET+hop,{phase:t*14*fast,run,dir,face:(tired>0.6&&face==='neutral')?'tired':face,papers,lean,sweat:tired,t}));
+    // batterie au-dessus de la tête
+    if(t>13.5){
+      const lvl=1-clamp((t-13.5)/5.6), col=lvl>0.5?'#52B788':(lvl>0.2?'#F4A261':'#E63946');
+      P.push(`<g transform="translate(${x-38},${FEET-390})" opacity="${clamp((t-13.5)/0.3)}"><rect width="70" height="32" rx="6" fill="#fff" stroke="${INK}" stroke-width="5"/>
+        <rect x="70" y="9" width="8" height="14" rx="2" fill="${INK}"/><rect x="6" y="6" width="${58*lvl}" height="20" rx="3" fill="${col}"/></g>`);
+    }
+  }
+  if(t>=19.25){
+    const fall=clamp((t-19.25)/0.35);
+    if(fall<1) P.push(`<g transform="rotate(${fall*-70},560,${FEET})" opacity="${1-fall}">${stander(560,FEET,{phase:0,run:0,dir:1,face:'startled'})}</g>`);
+    P.push(`<g opacity="${fall}">${sitter(520,FEET,t,t>23.6)}</g>`);
+    // batterie vide qui clignote
+    const blink=(Math.floor(t*3)%2)?1:0.35;
+    P.push(`<g transform="translate(482,${FEET-330})" opacity="${t<23.6?blink:0.5}"><rect width="70" height="32" rx="6" fill="#fff" stroke="#E63946" stroke-width="5"/><rect x="70" y="9" width="8" height="14" rx="2" fill="#E63946"/></g>`);
+    // impact
+    if(t<20.0) P.push(`<g opacity="${0.7*(1-clamp((t-19.4)/0.6))}" fill="#E9DCC4">${[0,1,2,3,4].map(i=>`<circle cx="${450+i*55}" cy="${FEET+5-(i%2)*14}" r="${18+(t-19.3)*30}"/>`).join('')}</g>`);
+    // les feuilles volent puis retombent
+    SHEETS.forEach((s,i)=>{
+      const tau=Math.max(0,t-19.3);
+      let px=600+s.lx+s.vx*Math.min(tau,1.6), py=FEET-160+s.vy*tau+520*tau*tau;
+      const land=py>FEET-6+(i%3)*10; if(land) py=FEET-6+(i%3)*10;
+      const ang=land?(i*37%60-30):s.w*tau;
+      P.push(`<g transform="translate(${px},${py}) rotate(${ang})"><rect x="-22" y="-28" width="44" height="56" rx="3" fill="#fff" stroke="${INK}" stroke-width="4"/>
+        <path d="M-12,-14 h24 M-12,-4 h24 M-12,6 h16" stroke="#ADB5BD" stroke-width="3"/></g>`);
+    });
+  }
+
+  // bulles
+  const hx = lin(RUN,t);
+  say(P,t,4.6,7.4,Math.min(Math.max(hx,330),750),330,560,hx,FEET-300,TXT.motto);
+  say(P,t,9.0,10.6,v1x-60,420,450,v1x-20,575,TXT.v1);
+  say(P,t,10.8,12.2,400,400,350,410,FEET-300,TXT.me1);
+  say(P,t,14.3,15.7,v2x-60,420,340,v2x-20,575,TXT.v2);
+  say(P,t,15.8,17.0,Math.min(Math.max(hx,250),800),360,290,hx,FEET-300,TXT.me2);
+  say(P,t,24.3,27.2,480,440,280,500,FEET-250,TXT.why);
+
+  // caméra
+  let [z,cx,cy]=kf(CAM,t);
+  cx=clamp(cx,540/z,1080-540/z); cy=clamp(cy,540/z,1080-540/z);
+  const shake=win(t,19.3,19.7,0.05)*Math.sin(t*90)*12;
+  const scene=`<g transform="translate(${540+shake},540) scale(${z}) translate(${-cx},${-cy})">${P.join('')}</g>`;
+  // habillage
+  const U=[];
+  U.push(`<g opacity="${clamp(t/0.6)*(1-ramp(t,27.4,27.8))}"><rect x="48" y="44" width="${PILL}" height="86" rx="43" fill="${INK}"/>${label(48+PILL/2,103,TXT.title,44,WALL,700,984)}</g>`);
+  const endK=ramp(t,27.5,28.3);
+  if(endK>0) U.push(`<rect width="1080" height="1080" fill="${CARD}" opacity="${0.86*endK}"/><g opacity="${endK}">${label(540,515,TXT.endTitle,76,WALL,800,1000)}${label(540,590,TXT.endSub,40,'#FFD166',500,1000)}</g>`);
+  U.push(`<rect width="1080" height="1080" fill="#000" opacity="${1-clamp(t/0.4)}"/>`);
+  document.getElementById('s').innerHTML=scene+U.join('');
+}
+
+if(location.search.includes('capture')){ document.body.classList.add('capture'); render(0); }
+else { const t0=performance.now(); const loop=n=>{render(((n-t0)/1000)%window.DURATION);requestAnimationFrame(loop);}; requestAnimationFrame(loop); }
+</script>
+</body></html>

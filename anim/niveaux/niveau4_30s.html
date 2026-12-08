@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Niveau 4 — Personnalité — 30 s</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;background:#111;height:100%}body{display:flex;align-items:center;justify-content:center}
+svg{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}body.capture svg{width:1080px;height:1080px}</style>
+</head><body>
+<svg id="s" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="textes.js"></script>
+<script src="personnage.js"></script>
+<script>
+/* NIVEAU 4 — PERSONNALITÉ : réveil calme, un système qui tourne seul, une limite posée sans tension, un merci. */
+window.DURATION = 30;
+const TXT=T(4,{title:'Niveau 4 — Personnalité', v1:'Tu me finis ça pour ce soir ?', me:'Non. Demain matin.',
+  v2:'Je voulais te raconter ma semaine…', merci:'Merci.', endTitle:'Niveau 4 — Personnalité', endSub:'La vie commence.'});
+const FEET=905;
+const COINS=[[4.6,0],[5.3,0],[6.0,0],[6.6,1],[7.2,2],[7.9,0],[8.5,1],[9.2,2],[11.5,0],[13.6,1],[15.6,2],[17.6,0],[19.6,1],[21.6,2],[23.6,0],[25.6,1]];
+const JARS=[[835,'vivre'],[920,'épargner'],[1005,'donner']].map(([x,w],j)=>[x,TXT.jars?TXT.jars[j]:w]);
+const MX=[[0,360],[4.4,360],[5.4,600],[22.3,600],[23.0,740],[23.3,740],[24.6,330]];
+const CAM=[[0,[1.18,320,620]],[2.4,[1.18,320,620]],[3.4,[1,540,540]],[5.5,[1,540,540]],[6.5,[1.15,800,600]],[9.6,[1.15,800,600]],
+  [10.3,[1,540,540]],[24.2,[1,540,540]],[26.8,[1.15,360,600]],[30,[1.15,360,600]]];
+
+function render(t){
+  const P=[];
+  const open=ramp(t,3.8,4.3);
+  room(P,{sky:'day',open,sunY:lerp(260,190,ramp(t,0,27)),bird:(t>4.0&&t<5.6)?lerp(120,300,(t-4)/1.6):null,tilt:0});
+  // la roue qui tourne seule, reliée aux bocaux
+  P.push(`<g transform="translate(920,330) rotate(${t*40})"><circle r="66" fill="#FFE8B0" stroke="${INK}" stroke-width="6"/>
+    ${[0,45,90,135].map(a=>`<line x1="-60" y1="0" x2="60" y2="0" stroke="${INK}" stroke-width="5" transform="rotate(${a})"/>`).join('')}
+    ${[0,30,60,90,120,150,180,210,240,270,300,330].map(a=>`<rect x="-8" y="-80" width="16" height="16" rx="3" fill="#E9C46A" stroke="${INK}" stroke-width="4" transform="rotate(${a})"/>`).join('')}
+    <circle r="12" fill="${INK}"/></g>`);
+  P.push(`<path d="M920,400 V560 M835,560 H1005" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
+    ${JARS.map(([x])=>`<path d="M${x-14},560 v26 l14,12 14,-12 v-26" fill="#ADB5BD" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`).join('')}`);
+  const doorOpen=ramp(t,10.0,10.3)-ramp(t,15.9,16.2)+ramp(t,16.2,16.45)-ramp(t,22.1,22.4);
+  door(P,doorOpen);
+  bed(P);
+  // le personnage au lit, puis debout
+  const s=ramp(t,1.6,2.3);
+  if(t<2.55) bedPerson(P,s,t<0.5?'closed':'smile','#A8DADC');
+  else P.push(`<path d="M186,748 L186,654 Q186,632 216,632 L520,634 Q575,640 578,680 L580,748 Z" fill="#457B9D" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>
+      <path d="M206,666 L565,668" stroke="#A8DADC" stroke-width="8" stroke-linecap="round"/><rect x="572" y="650" width="34" height="126" rx="12" fill="${WOOD}" stroke="${INK}" stroke-width="6"/>`);
+  // table et bocaux qui se remplissent
+  P.push(`<rect x="800" y="740" width="250" height="20" rx="5" fill="${WOOD}" stroke="${INK}" stroke-width="5"/>
+    <rect x="815" y="760" width="16" height="130" fill="#6E4630"/><rect x="1020" y="760" width="16" height="130" fill="#6E4630"/>`);
+  const landed=[0,0,0];
+  COINS.forEach(([tc,j])=>{ if(t>=tc+0.35) landed[j]++; });
+  JARS.forEach(([x,name],j)=>{
+    const lvl=Math.min(70,landed[j]*11);
+    P.push(`<rect x="${x-28}" y="${740-lvl}" width="56" height="${lvl}" fill="#FFD166"/>
+      <rect x="${x-30}" y="648" width="60" height="92" rx="10" fill="#DFF3F8" fill-opacity=".45" stroke="${INK}" stroke-width="5"/>
+      <rect x="${x-34}" y="640" width="68" height="12" rx="4" fill="${INK}"/>${label(x,790,name,15,INK,600,80)}`);
+  });
+  COINS.forEach(([tc,j])=>{ if(t>=tc&&t<tc+0.35){ const u=(t-tc)/0.35; P.push(`<circle cx="${JARS[j][0]}" cy="${lerp(600,720,u*u)}" r="11" fill="#FFD166" stroke="${INK}" stroke-width="4"/>`);} });
+
+  // visiteurs
+  const v1x=kf([[10.2,690],[10.6,720],[15.0,720],[15.9,690]],t), v1op=clamp((t-10.15)/0.15)*clamp((16.05-t)/0.2);
+  if(v1op>0) P.push(visitor(v1x,860,V1COL,SKIN,1,t<15?-9:9,(t>14.6)?'smile':(t<12.4?'talk':'worried'),v1op,t<14.9?papers(v1x,860-95):'',0,(t>14.6&&t<15.0)?Math.sin(t*30)*6:0));
+  const v2x=kf([[16.4,690],[17.0,760],[21.2,760],[22.1,690]],t), v2op=clamp((t-16.35)/0.2)*clamp((22.25-t)/0.2);
+  const handed=t>18.8;
+  if(v2op>0) P.push(visitor(v2x,860,V2COL,SKIN2,2,t<21.2?-9:9,(t>17.2&&t<18.7)?'talk':'smile',v2op,(handed?cup(v2x+20,860-110):cup(v2x-20,860-110)+cup(v2x+22,860-110))));
+  if(t>18.8&&t<19.1){ const u=(t-18.8)/0.3; P.push(cup(lerp(v2x-20,644,u),lerp(750,713,u))); }
+
+  // le personnage debout
+  if(t>=2.55){
+    const x=kf(MX,t), dx=kf(MX,t+0.03)-x, walking=Math.abs(dx)>0.4;
+    const k=clamp((t-2.55)/0.25);
+    let arms='down', face='calm', dir=1, tilt=0, front='';
+    if(t>2.6&&t<3.9){ arms='up'; face='smile'; }
+    else if(t>5.4&&t<10.0){ arms='crossed'; tilt=(win(t,6.9,7.3,0.1)+win(t,8.9,9.3,0.1))*8; }
+    else if(t>=10.0&&t<16.0){ arms='down'; face=(t>13.2&&t<14.7)?'talk':'calm'; }
+    else if(t>=16.0&&t<22.3){ arms=t>19.0?'cup':'down'; face=(t>17.2&&t<18.7)?'calm':'smile'; tilt=(t>17.2&&t<18.7)?-8:0;
+      if(t>19.0) front=cup(44,-92); }
+    else if(t>=24.6){ face='smile'; }
+    if(walking) dir=dx<0?-1:1;
+    P.push(person(x,FEET,{level:4,arms,face,dir,walk:walking?1:0,phase:t*10,tilt,op:k,front,look:walking?0:6}));
+  }
+  if(t>23.0) P.push(cup(835,722));
+  // bulles
+  say(P,t,10.9,12.4,760,410,540,720,595,TXT.v1,32);
+  say(P,t,13.2,14.7,560,380,370,600,560,TXT.me);
+  say(P,t,17.2,18.7,720,410,560,760,595,TXT.v2,30);
+  say(P,t,19.4,20.9,560,400,220,600,560,TXT.merci);
+  // la lumière du matin qui entre
+  const glow=0.08+0.22*ramp(t,22,27);
+  P.push(`<polygon points="110,350 340,350 640,1080 0,1080" fill="#FFD166" opacity="${glow*open}"/>`);
+  document.getElementById('s').innerHTML=camera(P,CAM,t)+overlay(t,TXT.title,600,27.0,'#6A3A7C',TXT.endTitle,TXT.endSub);
+}
+boot(render);
+</script>
+</body></html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Niveau 7 — Créateur — 30 s</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;background:#111;height:100%}body{display:flex;align-items:center;justify-content:center}
+svg{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}body.capture svg{width:1080px;height:1080px}</style>
+</head><body>
+<svg id="s" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="textes.js"></script>
+<script src="personnage.js"></script>
+<script>
+/* NIVEAU 7 — CRÉATEUR : il trace au sol le plan d'une ville en forme d'arbre ; la ville pousse étage par étage,
+   les gens arrivent, une école s'ouvre, et il tend son bâton à un enfant qui trace son propre plan. */
+window.DURATION = 30;
+const TXT=T(7,{title:'Niveau 7 — Créateur', give:'À toi !',
+  endTitle:'Niveau 7 — Créateur', endSub:'Que puis-je créer pour le monde ?'});
+const FEET=1000, BASE=745;
+// le plan au sol : un arbre (tronc, branches, maisons au bout)
+const PLAN=[[[640,1030],[640,845]],[[640,965],[555,905]],[[640,965],[725,905]],[[640,925],[580,865]],[[640,925],[700,865]]];
+const DRAW0=0.9, SEG=0.62, HOP=0.16;
+// la ville : [x, largeur, étages, couleur], dans l'ordre où les bâtiments poussent
+const CITY=[[640,70,10,'#A67C52'],[578,58,7,'#F4A261'],[702,58,7,'#E9C46A'],[520,56,6,'#8ECAE6'],[760,56,6,'#F28482'],
+  [466,52,4,'#CDB4DB'],[814,52,4,'#90BE6D']];
+const BUSH=[[425,780],[548,786],[612,782],[672,786],[735,780],[858,786],[905,778]];
+const CAM=[[0,[1.18,600,800]],[4.8,[1.18,600,800]],[6.4,[1,540,540]],[19.6,[1,540,540]],[21,[1.25,470,880]],[30,[1.25,470,880]]];
+const KIDCOL=['#FFB703','#219EBC','#FB8500'];
+
+// position de la pointe du bâton pendant le tracé
+function tipAt(t){
+  let tt=DRAW0, prev=PLAN[0][0];
+  for(const [a,b] of PLAN){
+    if(t<tt+HOP){ const k=clamp((t-tt)/HOP); return [lerp(prev[0],a[0],k),lerp(prev[1],a[1],k)-30*Math.sin(Math.PI*k),false]; }
+    tt+=HOP;
+    if(t<tt+SEG){ const k=clamp((t-tt)/SEG); return [lerp(a[0],b[0],k),lerp(a[1],b[1],k),true]; }
+    tt+=SEG; prev=b;
+  }
+  return [prev[0],prev[1],false];
+}
+function planDrawn(t,P,col='#6B4F2A',w=7){
+  let tt=DRAW0;
+  PLAN.forEach(([a,b],i)=>{ tt+=HOP; const k=clamp((t-tt)/SEG); tt+=SEG;
+    if(k<=0) return;
+    P.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${lerp(a[0],b[0],k)}" y2="${lerp(a[1],b[1],k)}" stroke="${col}" stroke-width="${w}" stroke-linecap="round" opacity=".85"/>`);
+    if(k>=1&&i>0) P.push(`<circle cx="${b[0]}" cy="${b[1]}" r="11" fill="none" stroke="${col}" stroke-width="5" opacity=".85"/>`);
+  });
+}
+// le petit plan de l'enfant
+const KPLAN=[[[585,1062],[585,1004]],[[585,1040],[562,1016]],[[585,1040],[608,1016]]];
+function building(x,w,n,col,t0,t){
+  const f=Math.min(n,Math.floor((t-t0)/0.3)+1); if(t<t0) return '';
+  const pop=clamp((t-t0-(f-1)*0.3)/0.12), h=28*(f-1)+28*pop;
+  let s=`<rect x="${x-w/2}" y="${BASE-h}" width="${w}" height="${h}" fill="${col}" stroke="${INK}" stroke-width="4"/>`;
+  for(let i=0;i<f-1;i++) s+=`<rect x="${x-w/2+10}" y="${BASE-28*(i+1)+8}" width="12" height="12" fill="#FFF6D8" stroke="${INK}" stroke-width="2"/><rect x="${x+w/2-22}" y="${BASE-28*(i+1)+8}" width="12" height="12" fill="#FFF6D8" stroke="${INK}" stroke-width="2"/>`;
+  if(f===n&&pop>=1) s+=`<rect x="${x-w/2-4}" y="${BASE-h-8}" width="${w+8}" height="10" rx="3" fill="${INK}"/>`;
+  return s;
+}
+function school(x,y,k,open){
+  if(k<=0) return '';
+  return `<g transform="translate(${x},${y}) scale(${k}) translate(${-x},${-y})"><rect x="${x-70}" y="${y-110}" width="140" height="110" fill="#F1FAEE" stroke="${INK}" stroke-width="5"/>
+    <path d="M${x-84},${y-110} L${x},${y-160} L${x+84},${y-110}z" fill="#E76F51" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>
+    <rect x="${x-20}" y="${y-50}" width="40" height="50" fill="#FFE8B0" stroke="${INK}" stroke-width="4"/>
+    <rect x="${x-20}" y="${y-50}" width="${40*(1-0.85*open)}" height="50" fill="#C08552" stroke="${INK}" stroke-width="4"/>
+    <rect x="${x-52}" y="${y-100}" width="104" height="30" rx="5" fill="#FFD166" stroke="${INK}" stroke-width="4"/>${label(x,y-78,TXT.school||'ÉCOLE',18,INK,800,96)}</g>`;
+}
+
+function render(t){
+  const P=[];
+  steppe(P,{a:'morning',b:'day',k:ramp(t,4,14),t,sun:[880,lerp(330,190,ramp(t,0,26)),46,'#FFD166']});
+  // canopée : la ville prend la forme d'un arbre
+  const can=ramp(t,9.4,12.2);
+  if(can>0) P.push(`<g transform="translate(640,${BASE-210}) scale(${can})"><ellipse rx="270" ry="150" fill="#7FB069" stroke="${INK}" stroke-width="5" opacity=".9"/>
+    <ellipse cx="-120" cy="-40" rx="90" ry="70" fill="#8FBF77"/><ellipse cx="110" cy="-60" rx="100" ry="70" fill="#8FBF77"/></g>`);
+  CITY.forEach(([x,w,n,col],i)=>P.push(building(x,w,n,col,5.0+i*0.55,t)));
+  BUSH.forEach(([x,y],i)=>P.push(bush(x,y,ramp(t,10.6+i*0.3,11.0+i*0.3))));
+  // école au loin, à gauche
+  P.push(school(170,800,ramp(t,13.6,14.6),ramp(t,15.0,15.5)));
+  // le plan au sol
+  planDrawn(t,P);
+  // le petit plan de l'enfant
+  KPLAN.forEach(([a,b],i)=>{ const k=clamp((t-(22.6+i*0.9))/0.7); if(k>0) P.push(`<line x1="${a[0]}" y1="${a[1]}" x2="${lerp(a[0],b[0],k)}" y2="${lerp(a[1],b[1],k)}" stroke="#6B4F2A" stroke-width="7" stroke-linecap="round" opacity=".9"/>`);
+    if(k>=1&&i>0) P.push(`<circle cx="${b[0]}" cy="${b[1]}" r="8" fill="none" stroke="#6B4F2A" stroke-width="4" opacity=".9"/>`); });
+
+  // les enfants sortent de l'école et courent
+  const kids=[];
+  for(let i=0;i<3;i++){ const st=15.6+i*0.45; if(t<st) continue;
+    const u=t-st;
+    if(i===0&&t>19.4) continue;   // il passe devant (dessiné plus bas)
+    const x=250+110*(1-Math.cos(u*1.5+i)), dir=Math.sin(u*1.5+i)>=0?1:-1;
+    kids.push(scaled(kid(x,830+i*8,KIDCOL[i],u*12,1,{dir,skin:i===1?SKIN2:SKIN,hair:i===1?2:1}),x,830+i*8,0.8));
+  }
+  P.push(kids.join(''));
+
+  // les voisins arrivent, avec d'autres
+  const GROUP=[[V1COL,SKIN,1,800],[V2COL,SKIN2,2,890],['#8E7DBE',SKIN,2,980],['#F4A261',SKIN2,1,1060]];
+  GROUP.forEach(([c,sk,hair,tx],i)=>{ const a=14.2+i*0.35; if(t<a) return;
+    const x=kf([[a,tx+420],[a+1.6,tx]],t), walk=t<a+1.6;
+    P.push(visitor(x,945,c,sk,hair,-8,t>a+1.6?'smile':'neutral',1,'',0,walk?-Math.abs(Math.sin(t*9))*8:0));
+  });
+
+  // le personnage
+  const tp=tipAt(t);
+  let px, arms='stick', face='think', look=6, walk=0, tip;
+  if(t<DRAW0+PLAN.length*(SEG+HOP)+0.1){ px=tp[0]-150+(640-tp[0])*0.35; tip=[tp[0],tp[1]]; face=t<0.8?'smile':'think'; look=8; }
+  else { px=kf([[4.8,lerp(490,490,0)],[6.2,380]],t); walk=(t>4.8&&t<6.2)?1:0; tip=[px+84,FEET+6]; face='smile'; look=t<9?0:4; }
+  if(t>6.4&&t<12.5){ face='up'; look=8; }
+  if(t>20.2){ arms=t<21.7?'give':'down'; tip=t<21.7?[px+130,FEET-130]:null; face='smile'; look=8; }
+  const PI=P.length;
+  P.push(person(px,FEET,{level:7,arms,face,look,walk,phase:t*9}));
+  if(tip){ const h=arms==='give'?[px+84,FEET-178]:[px+64,FEET-114];
+    P.push(`<line x1="${h[0]-0.18*(tip[0]-h[0])}" y1="${h[1]-0.18*(tip[1]-h[1])}" x2="${tip[0]}" y2="${tip[1]}" stroke="#8D5B3C" stroke-width="9" stroke-linecap="round"/><circle cx="${h[0]}" cy="${h[1]}" r="15" fill="${SKIN}" stroke="${INK}" stroke-width="4"/>`); }
+  // l'enfant qui prend le bâton, devant
+  if(t>19.4){ const st=15.6, ky=kf([[19.4,830],[20.6,FEET+40]],t), kx=kf([[19.4,250+110*(1-Math.cos((19.4-st)*1.5))],[20.6,520]],t);
+    let tip2=null;
+    if(t>21.7){ if(t<22.6) tip2=[kx+60,ky-10];
+      else { const s=Math.min(2,Math.floor((t-22.6)/0.9)),k=clamp((t-22.6-s*0.9)/0.7),[a,b]=KPLAN[s]; tip2=[lerp(a[0],b[0],k),lerp(a[1],b[1],k)]; } }
+    const K=scaled(kid(kx,ky,KIDCOL[0],t*11,t<20.6?1:0,{dir:t<21.7?-1:1,tip:tip2,arm:(t>21.0&&t<21.7)?'up':'down'}),kx,ky,kf([[19.4,0.8],[20.6,1]],t));
+    if(t<20.3) P.splice(PI,0,K); else P.push(K);
+  }
+  say(P,t,20.5,21.9,330,560,200,370,660,TXT.give,34);
+  document.getElementById('s').innerHTML=camera(P,CAM,t)+overlay(t,TXT.title,520,26.2,'#E88A47',TXT.endTitle,TXT.endSub,'#2B2D42',INK);
+}
+boot(render);
+</script>
+</body></html>

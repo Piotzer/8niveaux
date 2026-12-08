@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Niveau 3 — Chercheur — 30 s</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;background:#111;height:100%}body{display:flex;align-items:center;justify-content:center}
+svg{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}body.capture svg{width:1080px;height:1080px}</style>
+</head><body>
+<svg id="s" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="textes.js"></script>
+<script src="personnage.js"></script>
+<script>
+/* NIVEAU 3 — CHERCHEUR : le soir au bureau, les livres s'empilent, il s'évade, puis fait un premier pas. */
+window.DURATION = 30;
+const TXT=T(3,{title:'Niveau 3 — Chercheur', q1:'Qui suis-je ?', q2:'Pourquoi ?', v1:'Tu viens m’aider à déménager ?',
+  me:'Pas encore, je dois finir ce livre.', oups:'Oups !', endTitle:'Niveau 3 — Chercheur', endSub:'Poser le livre, faire un pas.'});
+const DESK_Y=700, PX=410, LABELS=TXT.books||['PSY','SAGESSE','5D','MOI','ÊTRE','ZEN','QUI ?','ÉVEIL'];
+const N=14, PILE=[505,560];
+const books=Array.from({length:N},(_,k)=>({pile:k%2, i:Math.floor(k/2), ta:4.0+k*0.42, col:BOOKCOLS[k%8], w:k%2?78:92,
+  txt:k%3===0?LABELS[(k/3)|0]:'', fx:250+((k*97)%300), fy:868+((k*37)%34), fa:((k*53)%70)-35}));
+const CAM=[[0,[1.1,420,560]],[3.5,[1.1,420,560]],[4.5,[1,540,540]],[10,[1,540,540]],[11,[1.12,420,520]],[15,[1.12,420,520]],
+  [15.6,[1,540,540]],[21.3,[1,540,540]],[21.8,[1.18,420,700]],[24.8,[1.18,420,700]],[25.6,[1,540,560]],[30,[1,540,560]]];
+
+function render(t){
+  const P=[];
+  room(P,{sky:'dusk'});
+  // bibliothèque murale
+  P.push(`<rect x="18" y="400" width="74" height="360" fill="${WOOD}" stroke="${INK}" stroke-width="6"/>`);
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++) P.push(`<rect x="${26+c*20}" y="${420+r*112}" width="16" height="88" rx="2" fill="${BOOKCOLS[(r*3+c)%8]}" stroke="${INK}" stroke-width="3"/>`);
+  const doorOpen=ramp(t,15.0,15.3)-ramp(t,20.3,20.6)+ramp(t,27.0,27.3);
+  door(P,doorOpen);
+  // visiteur avec son carton
+  const vx=kf([[15.2,690],[15.8,730],[19.4,730],[20.2,690]],t), vop=clamp((t-15.15)/0.2)*clamp((20.35-t)/0.2);
+  if(vop>0) P.push(visitor(vx,860,V1COL,SKIN,1,t<19.4?-9:9,t>17.8?'worried':'smile',vop,box(vx,860-95)));
+  // chaise
+  P.push(`<rect x="356" y="560" width="108" height="150" rx="14" fill="#6E4630" stroke="${INK}" stroke-width="6"/>`);
+
+  // le personnage
+  const lift=ramp(t,10.2,11.0)-ramp(t,20.0,20.6);
+  const seated=t<21.95;
+  if(seated){
+    const face = lift>0.3 ? 'closed' : (t>20.6 ? 'startled' : 'think');
+    const crown = clamp(ramp(t,8.4,9.0)*(1+0.4*ramp(t,9,11)));
+    const read = t>0.8 && t<10.2;
+    const openBook = `<g transform="translate(0,-60)"><path d="M0,-6 q-30,-12 -56,-4 v40 q26,-8 56,4z M0,-6 q30,-12 56,-4 v40 q-26,-8 -56,4z" fill="#fff" stroke="${INK}" stroke-width="4"/><path d="M-44,4 h32 M-44,14 h32 M12,4 h32 M12,14 h32" stroke="#ADB5BD" stroke-width="3"/></g>`;
+    P.push(person(PX,845-90*lift,{level:3,legs:lift>0.05?true:false,lotus:true,arms:read?'hold':'down',face,crown:crown*(t<22?1:0),
+      front:read?openBook:'',shadow:false,bob:lift>0.5?Math.sin(t*2)*6:0}));
+    if(lift>0.01){ // spirales autour de lui
+      P.push(`<g opacity="${lift*0.8}" fill="none" stroke="#8E7DBE" stroke-width="4" stroke-dasharray="14 12">${[90,130,170].map((r,i)=>`<circle cx="${PX}" cy="${560-90*lift}" r="${r}" transform="rotate(${t*(30+i*15)*(i%2?-1:1)},${PX},${560-90*lift})"/>`).join('')}</g>`);
+    }
+  }
+  // bureau, lampe, lumière
+  P.push(`<rect x="230" y="${DESK_Y}" width="360" height="26" rx="6" fill="${WOOD}" stroke="${INK}" stroke-width="6"/>
+    <rect x="250" y="${DESK_Y+26}" width="20" height="150" fill="#6E4630" stroke="${INK}" stroke-width="5"/><rect x="550" y="${DESK_Y+26}" width="20" height="150" fill="#6E4630" stroke="${INK}" stroke-width="5"/>
+    <ellipse cx="272" cy="${DESK_Y-4}" rx="26" ry="8" fill="${INK}"/><path d="M272,${DESK_Y-6} L300,${DESK_Y-108}" stroke="${INK}" stroke-width="6"/>
+    <path d="M276,${DESK_Y-112} l56,-10 l22,40 l-64,12z" fill="#E9C46A" stroke="${INK}" stroke-width="5" stroke-linejoin="round"/>`);
+  P.push(`<polygon points="300,${DESK_Y-74} 354,${DESK_Y-84} 520,${DESK_Y} 260,${DESK_Y}" fill="#FFD166" opacity="${0.22*(1-0.6*lift)}"/>`);
+
+  // les livres : arrivée en vol, piles, vacillement, avalanche
+  const wob=ramp(t,20.6,21.6)*(t<21.6?Math.sin(t*18)*6:0);
+  books.forEach((b,k)=>{
+    if(t<b.ta-0.5) return;
+    const px=PILE[b.pile], py=DESK_Y-11-b.i*22;
+    let x,y,a;
+    if(t<b.ta){ const u=clamp((t-(b.ta-0.5))/0.5); x=lerp(-80,px,u); y=lerp(420,py,u)-Math.sin(u*Math.PI)*140; a=(1-u)*-200; }
+    else if(t<21.6+b.i*0.03){ x=px+Math.sin(wob*Math.PI/180)*(DESK_Y-py); y=py; a=wob*(b.i/7); }
+    else { const u=ramp(t,21.6+b.i*0.03,22.3+b.i*0.03); x=lerp(px,b.fx,u); y=lerp(py,b.fy,u)-Math.sin(u*Math.PI)*60; a=lerp(0,b.fa,u); }
+    P.push(book(x,y,b.w,22,b.col,a,b.txt));
+  });
+  // enseveli : seule la tête dépasse, étoiles qui tournent
+  if(t>=21.95 && t<25.2){
+    const k=clamp((t-21.95)/0.3);
+    P.push(`<g opacity="${k}"><circle cx="420" cy="815" r="50" fill="${SKIN}" stroke="${INK}" stroke-width="6"/><path d="M371,806 A50,50 0 0 1 469,806 Q420,785 371,806Z" fill="#3D2B22"/>
+      <g fill="none" stroke="${INK}" stroke-width="4"><circle cx="404" cy="812" r="14"/><circle cx="436" cy="812" r="14"/></g>
+      <path d="M396,806 l10,10 M406,806 l-10,10 M428,806 l10,10 M438,806 l-10,10" stroke="${INK}" stroke-width="4"/>
+      ${[0,1,2].map(i=>{const a=t*4+i*2.1;return `<path d="M${420+Math.cos(a)*70},${752+Math.sin(a)*14} l4,10 10,2 -8,7 2,10 -8,-5 -8,5 2,-10 -8,-7 10,-2z" fill="#FFD166" stroke="${INK}" stroke-width="2"/>`;}).join('')}</g>`);
+    // le tas de livres par-dessus
+    for(let j=0;j<8;j++) P.push(book(340+j*24,858-(j%3)*14,86,22,BOOKCOLS[(j+3)%8],(j*29%40)-20));
+  }
+  // la couronne tombe et roule
+  if(t>=22.0){ const u=clamp((t-22.0)/1.4); P.push(`<g transform="translate(${lerp(410,170,u)},${lerp(560,880,Math.min(1,u*2))}) rotate(${u*-540})">
+    <path d="M-38,10 l-6,-34 20,16 24,-30 24,30 20,-16 -6,34z" fill="#FFD166" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/></g>`); }
+  // il se relève, pose le livre, trébuche, avance
+  if(t>=25.0){
+    const rise=ramp(t,25.0,25.6);
+    const x=kf([[26.0,420],[26.4,560],[26.8,600],[28.0,700]],t);
+    const walking=t>26.0&&t<28.0, trip=win(t,26.35,26.85,0.12);
+    const holding=t<25.9;
+    P.push(person(x,905+120*(1-rise),{level:3,arms:holding?'hold':(trip>0.3?'up':'down'),walk:walking?1:0,phase:t*11,lean:22*trip,
+      face:trip>0.3?'startled':(t>26.9?'smile':'calm'),front:holding?book(0,-62,80,22,BOOKCOLS[1],0,''):'',crown:0}));
+    if(t>25.9){ const u=clamp((t-25.9)/0.3); P.push(book(lerp(470,490,u),lerp(840,895,u),80,22,BOOKCOLS[1],u*12)); }
+  }
+  // bulles
+  say(P,t,5.4,7.0,580,360,260,450,505,TXT.q1);
+  say(P,t,7.4,9.0,280,380,230,380,505,TXT.q2);
+  say(P,t,15.9,17.5,640,410,580,720,600,TXT.v1,30);
+  say(P,t,17.7,19.4,420,240,560,420,390,TXT.me,32);
+  say(P,t,26.4,27.3,560,560,190,590,690,TXT.oups);
+  // lumière violette pendant l'évasion
+  P.push(`<rect width="1080" height="1080" fill="#4B3A78" opacity="${0.16*lift}"/>`);
+  document.getElementById('s').innerHTML=camera(P,CAM,t)+overlay(t,TXT.title,520,28.0,'#3D3474',TXT.endTitle,TXT.endSub);
+}
+boot(render);
+</script>
+</body></html>

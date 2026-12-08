@@ -278,9 +278,15 @@ function refreshVideo(keepTime){
   } else {
     film.hidden = true; vp.hidden = false;
     if (live) { live.pause(); playingLive = false; }
-    if (!keepTime || vp.dataset.l !== String(level)) { vp.src = `video/n${level}.mp4`; vp.dataset.l = level; }
-    $("msg").textContent = (lang !== "fr" || style !== "steppe") ? u.only : "";
-    $("dl").textContent = u.dl; $("dl").href = `video/n${level}.mp4`; $("dl").hidden = false;
+    const src = `video/n${level}-${lang}-${style}.mp4`;
+    if (vp.dataset.src !== src) {
+      const t = keepTime && vp.dataset.l === String(level) ? vp.currentTime : 0, was = !vp.paused;
+      vp.src = src; vp.dataset.src = src; vp.dataset.l = level;
+      if (t) vp.addEventListener("loadedmetadata", () => { try { vp.currentTime = t; } catch (e) {} }, { once: true });
+      if (was) vp.play().catch(() => {});
+    }
+    $("msg").textContent = "";
+    $("dl").textContent = u.dl; $("dl").href = src; $("dl").hidden = false;
     ppIcon(!vp.paused);
   }
 }

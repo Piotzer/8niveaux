@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Niveau 8 — Source — 30 s</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;background:#111;height:100%}body{display:flex;align-items:center;justify-content:center}
+svg{display:block;width:min(100vw,100vh);height:min(100vw,100vh)}body.capture svg{width:1080px;height:1080px}</style>
+</head><body>
+<svg id="s" viewBox="0 0 1080 1080" xmlns="http://www.w3.org/2000/svg"></svg>
+<script src="textes.js"></script>
+<script src="personnage.js"></script>
+<script>
+/* NIVEAU 8 — SOURCE : à l'aube, il est assis près d'un feu, sans rien faire. Des passants fatigués se redressent
+   à côté de lui ; il sert le thé et partage son pain. Les personnages des sept niveaux viennent s'asseoir
+   en cercle, et il ne reste qu'un cercle de lumière dans la steppe. */
+window.DURATION = 30;
+const TXT=T(8,{title:'Niveau 8 — Source', thanks:'Merci.',
+  endTitle:'Niveau 8 — Source', endSub:'Être là, simplement.'});
+const HX=300, HF=1040, FX=545, FY=990;
+const VIS=[[780,V1COL,SKIN,1,6.0,1300],[940,V2COL,SKIN2,2,6.7,1420]];   // x, couleur, peau, cheveux, arrivée, départ
+const VF=985;
+const RING=[140,273,406,540,673,806,940];
+const CAM=[[0,[1.22,420,640]],[5.4,[1.22,420,640]],[7.2,[1.05,560,566]],[18.6,[1.05,560,566]],[19.8,[1,540,540]],[30,[1,540,540]]];
+
+function fire(x,y,t,k=1){
+  const fl=(dx,h,w,col,ph)=>{const hh=h*(0.85+0.15*Math.sin(t*9+ph))*k, sw=Math.sin(t*6+ph)*6;
+    return `<path d="M${x+dx-w},${y-14} Q${x+dx-w*0.8},${y-14-hh*0.6} ${x+dx+sw},${y-14-hh} Q${x+dx+w*0.8},${y-14-hh*0.6} ${x+dx+w},${y-14}Z" fill="${col}"/>`;};
+  return `<ellipse cx="${x}" cy="${y-40}" rx="${150+8*Math.sin(t*5)}" ry="${110+6*Math.sin(t*5)}" fill="url(#glow)"/>
+    <path d="M${x-54},${y} l108,-22 M${x-54},${y-22} l108,22" stroke="#6B4226" stroke-width="16" stroke-linecap="round"/>
+    ${fl(-18,64,22,'#F4A261',0)}${fl(16,58,20,'#F4A261',2)}${fl(0,92,28,'#E76F51',1)}${fl(0,56,15,'#FFD166',3)}`;
+}
+const teacup=(x,y)=>`<g transform="translate(${x},${y})"><path d="M-15,-14 h30 l-4,22 h-22z" fill="#F1FAEE" stroke="${INK}" stroke-width="4"/><path d="M-11,-8 h22" stroke="#B5473A" stroke-width="4"/><path d="M-4,-20 q4,-6 0,-12 M6,-20 q4,-6 0,-12" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round" opacity=".8"/></g>`;
+const loaf=(x,y,half=0,side=0)=>half?`<path transform="translate(${x},${y})" d="M0,-22 A36,22 0 0 ${side<0?0:1} 0,22Z" fill="#D4A373" stroke="${INK}" stroke-width="4"/>`
+  :`<g transform="translate(${x},${y})"><ellipse rx="36" ry="22" fill="#D4A373" stroke="${INK}" stroke-width="4"/><path d="M-16,-10 q4,8 0,16 M0,-12 q4,10 0,20 M16,-10 q4,8 0,16" stroke="#A0703C" stroke-width="4" fill="none"/></g>`;
+// objet qui vole en arc de a vers b
+function fly(t,t0,t1,a,b,lift=120){const k=ramp(t,t0,t1); return [lerp(a[0],b[0],k), lerp(a[1],b[1],k)-lift*Math.sin(Math.PI*k)];}
+
+function render(t){
+  const P=[];
+  const day=0.85*ramp(t,0,26);
+  steppe(P,{a:'dawn',b:'morning',k:day,t,sway:0.5,sun:[860,lerp(720,500,ramp(t,0,27)),52,lerpCol('#FF9F6E','#FFD166',day)]});
+  P.push(`<defs><radialGradient id="glow"><stop offset="0" stop-color="#FFD166" stop-opacity=".55"/><stop offset="1" stop-color="#FFD166" stop-opacity="0"/></radialGradient>
+    <radialGradient id="aura"><stop offset="0" stop-color="#FFF1C2" stop-opacity=".75"/><stop offset="1" stop-color="#FFF1C2" stop-opacity="0"/></radialGradient>
+    <radialGradient id="vig" cx="${FX}" cy="900" r="620" gradientUnits="userSpaceOnUse"><stop offset="0.45" stop-color="#1B1530" stop-opacity="0"/><stop offset="1" stop-color="#1B1530" stop-opacity=".88"/></radialGradient></defs>`);
+
+  // le cercle de lumière au sol
+  const ring=ramp(t,19.2,21)*0.5+ramp(t,25.4,27.4)*0.5;
+  if(ring>0) P.push(`<ellipse cx="${FX}" cy="905" rx="500" ry="150" fill="#FFF1C2" opacity="${0.22*ring}"/><ellipse cx="${FX}" cy="905" rx="500" ry="150" fill="none" stroke="#FFE08A" stroke-width="6" opacity="${0.6*ring}"/>`);
+
+  // les sept niveaux viennent s'asseoir en cercle, derrière le feu
+  RING.forEach((x,i)=>{ const k=ramp(t,19.4+i*0.75,20.1+i*0.75); if(k<=0) return;
+    const y=780-30*Math.sin(Math.PI*i/6), f=y+56;
+    P.push(`<g opacity="${0.92*k}">${scaled(person(x,f,{level:i+1,lotus:true,arms:'knees',face:i===0?'closed':'calm',look:(FX-x)/80,shadow:false}),x,f,0.6*(0.8+0.2*k))}</g>`);
+    if(k<1) P.push(`<circle cx="${x}" cy="${y-80}" r="${40*k}" fill="none" stroke="#FFF1C2" stroke-width="4" opacity="${1-k}"/>`);
+  });
+
+  // le feu
+  P.push(fire(FX,FY,t,0.8+0.2*ramp(t,0,3)));
+  P.push(`<g transform="translate(${FX-120},${FY-4})"><path d="M-22,0 v-34 q22,-12 44,0 v34z" fill="#3D5A80" stroke="${INK}" stroke-width="4"/><path d="M22,-26 q18,-4 22,-20" stroke="${INK}" stroke-width="5" fill="none"/><circle cy="-42" r="6" fill="${INK}"/></g>`);
+
+  // les passants : fatigués, ils se redressent près de lui, s'assoient
+  VIS.forEach(([x,c,sk,hair,a,x0],i)=>{ if(t<a) return;
+    const px=kf([[a,x0],[a+2.6,x]],t), walk=t<a+2.6;
+    const tired=1-ramp(t,9.4+i*0.4,10.6+i*0.4), sit=ramp(t,11.4+i*0.3,12.4+i*0.3);
+    const mood=tired>0.5?'worried':'smile';
+    let prop='';
+    if(t>14.6+i*1.4) prop+=teacup(px-50,VF-110+80*sit-6);
+    if(t>18.2) prop+=loaf(px+48,VF-112+80*sit,1,i?1:-1);
+    P.push(`<g transform="rotate(${-12*tired},${px},${VF})">${visitor(px,VF,c,sk,hair,-9,mood,1,prop,0,(walk?-Math.abs(Math.sin(t*6))*6:0)+18*tired,sit)}</g>`);
+  });
+
+  // lui : assis, une lumière douce autour
+  const pulse=0.85+0.15*Math.sin(t*1.4);
+  P.push(`<ellipse cx="${HX}" cy="${HF-180}" rx="${170*pulse}" ry="${190*pulse}" fill="url(#aura)"/>`);
+  let arms='knees', face='closed', look=0, front='';
+  if(t>6.6){ face='calm'; look=6; }
+  if(t>13.0&&t<16.2){ arms='offer'; face='smile'; look=8; if(t<13.6||(t>14.6&&t<15.0)) front=teacup(66,-92); }
+  if(t>16.2&&t<17.4){ arms='hold'; face='smile'; look=4;
+    const sp=ramp(t,16.9,17.3)*16; front=t<16.9?loaf(0,-70):loaf(-sp,-70,1,-1)+loaf(sp,-70,1,1); }
+  if(t>17.4){ face='smile'; look=t<19?8:0; }
+  if(t>21) face='closed';
+  P.push(person(HX,HF,{level:8,lotus:true,arms,face,look,shadow:false,front,bob:Math.sin(t*1.4)*2}));
+
+  // le thé et le pain passent de main en main
+  if(t>13.6&&t<14.6){ const [x,y]=fly(t,13.6,14.6,[HX+66,HF-192],[780-50,VF-36]); P.push(teacup(x,y)); }
+  if(t>15.0&&t<16.0){ const [x,y]=fly(t,15.0,16.0,[HX+66,HF-192],[940-50,VF-36],150); P.push(teacup(x,y)); }
+  if(t>17.3&&t<18.2){ [[780,-1],[940,1]].forEach(([vx,sd],i)=>{ const [x,y]=fly(t,17.3,18.2,[HX+16*sd,HF-170],[vx+48,VF-32],110+40*i); P.push(loaf(x,y,1,sd)); }); }
+  say(P,t,15.4,17.0,780,615,190,780,730,TXT.thanks,34);
+
+  // à la fin, il ne reste qu'un cercle de lumière
+  const v=ramp(t,25.2,27.6);
+  const scene=camera(P,CAM,t);
+  const vig=v>0?`<rect width="1080" height="1080" fill="url(#vig)" opacity="${v}"/>`:'';
+  document.getElementById('s').innerHTML=scene+vig+overlay(t,TXT.title,450,27.6,'#F2C14E',TXT.endTitle,TXT.endSub,'#8A3328',INK);
+}
+boot(render);
+</script>
+</body></html>

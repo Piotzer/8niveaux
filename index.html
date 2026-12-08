@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="description" content="Les 8 niveaux de conscience en musique et en vidéos animées.">
+<title>Les 8 niveaux</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, calme et chaleureux : un outil d'écoute pour apprendre et partager
+   IDEA la sortie du brouillard : huit cases qui passent de la nuit à l'aube, comme un ciel qui se lève
+   PICTURE la grille elle-même, chaque case portant un pictogramme dessiné et son anneau de lecture
+   COLOUR fond mur clair #F6EBD9 (nuit #0F1424), cases du bleu nuit à l'or, encre #2B2D42
+   TYPE Rubik 800 pour les noms, Rubik pour le reste (latin et cyrillique)
+   LAYOUT titre modeste puis grille 4×2 ; 2 colonnes sous 760px, cases plus compactes sur téléphone */
+:root{color-scheme:light dark;--bg:light-dark(#F6EBD9,#0F1424);--ink:light-dark(#2B2D42,#EDE6DA);--muted:light-dark(#5c5d6e,#b4b0c4);--line:light-dark(#e3d4bb,#242b45)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,48px) max(4vw,16px) 20px;display:flex;flex-wrap:wrap;gap:16px 32px;align-items:end;justify-content:space-between}
+h1{margin:0;font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;text-wrap:balance}
+.lead{margin:8px 0 0;color:var(--muted);font-size:17px}
+.sig{display:flex;align-items:center;gap:12px;min-height:48px;padding:6px 20px 6px 8px;border:2px solid var(--ink);border-radius:999px;background:transparent;color:var(--ink);font:500 16px Rubik,system-ui,sans-serif;cursor:pointer}
+.sig .dot{width:34px;height:34px;border-radius:50%;background:var(--ink);color:var(--bg);display:grid;place-items:center}
+.sig:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
+.sig:focus-visible,.card:focus-visible{outline:3px solid #E76F51;outline-offset:3px}
+.sig.on .dot{background:#E76F51;color:#fff}
+</style>
+<header class="top">
+  <div>
+    <h1>Les 8 niveaux de conscience</h1>
+    <p class="lead">Touchez un niveau pour écouter son thème. Touchez à nouveau pour l'arrêter.</p>
+  </div>
+  <button class="sig" id="sig" type="button" aria-pressed="false">
+    <span class="dot"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path id="sigIcon" d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg></span>
+    Thème de la série · 4 s
+  </button>
+</header>
+
+<style>
+.grid{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:clamp(10px,1.6vw,18px)}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:clamp(200px,24vw,268px);padding:clamp(14px,1.8vw,22px);border:0;border-radius:22px;background:var(--c);color:var(--t);text-align:left;font:inherit;cursor:pointer;overflow:hidden;transition:transform .2s}
+.card:hover{transform:translateY(-3px)}
+.card::after{content:"";position:absolute;left:-10%;right:-10%;bottom:-48%;height:70%;border-radius:50%;background:radial-gradient(closest-side,color-mix(in srgb,var(--glow) 38%,transparent),transparent);pointer-events:none}
+.num{font-weight:500;font-size:15px;opacity:.8}
+.pic{position:relative;width:clamp(76px,9vw,104px);aspect-ratio:1;margin:4px 0 10px;z-index:1}
+.pic svg{position:absolute;inset:0;width:100%;height:100%}
+.pic .ico{inset:16%;width:68%;height:68%;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.ring circle{fill:none;stroke-width:3}
+.ring .bg{stroke:color-mix(in srgb,var(--t) 22%,transparent)}
+.ring .fg{stroke:var(--a);stroke-dasharray:289;stroke-dashoffset:289;transform:rotate(-90deg);transform-origin:50% 50%}
+.fr{font-weight:800;font-size:clamp(20px,2.2vw,26px);line-height:1.1;letter-spacing:-.01em;z-index:1}
+.ru{font-size:16px;opacity:.85;z-index:1}
+.sub{margin-top:auto;padding-top:10px;display:flex;align-items:center;gap:8px;font-size:14px;opacity:.9;z-index:1}
+.d{white-space:nowrap}
+.play{width:30px;height:30px;border-radius:50%;background:var(--t);color:var(--c);display:grid;place-items:center;flex:none}
+.card.on{transform:translateY(-3px);box-shadow:0 0 0 3px var(--a)}
+@media(max-width:420px){.card{min-height:196px;border-radius:18px}.fr{font-size:19px}.ru,.sub{font-size:13.5px}}
+.cell{position:relative;display:grid}
+.cell>.card{height:100%}
+.vid{position:absolute;top:12px;right:12px;z-index:2;display:flex;align-items:center;gap:7px;min-height:40px;padding:0 14px 0 10px;border:0;border-radius:999px;background:var(--t);color:var(--c);font:500 14px Rubik,system-ui,sans-serif;cursor:pointer}
+.vid:hover{filter:brightness(1.08)}
+.vid:focus-visible{outline:3px solid #E76F51;outline-offset:2px}
+@media(max-width:420px){.vid{top:8px;right:8px;padding:0 10px 0 8px;font-size:13px}.vid .lbl{display:none}}
+.ov{position:fixed;inset:0;z-index:10;display:none;place-items:center;padding:16px;background:rgba(10,12,24,.88)}
+.ov.on{display:grid}
+.ov video{width:min(92vw,84vh);aspect-ratio:1;border-radius:16px;background:#000}
+.ov .x{position:absolute;top:14px;right:14px;width:48px;height:48px;border:0;border-radius:50%;background:#F6EBD9;color:#2B2D42;font:700 22px Rubik,system-ui,sans-serif;cursor:pointer}
+.note{max-width:1240px;margin:0 auto;padding:22px max(4vw,16px) 40px;color:var(--muted);font-size:14px}
+</style>
+<main class="grid" id="grid" aria-label="Les huit niveaux"></main>
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-label="Vidéo du niveau">
+  <video id="vplayer" controls playsinline preload="metadata"></video>
+  <button class="x" id="vclose" type="button" aria-label="Fermer la vidéo">×</button>
+</div>
+<p class="note">Modèle des 8 niveaux d'Elena et Grigori Bolgov, présenté par Alex Practic. Un seul thème de six notes traverse la série ; chaque niveau le joue à sa manière, un cran plus haut. Instruments des steppes (dombra, kobyz, flûte, tambour, bourdon) synthétisés en code.</p>
+
+<script>
+{
+const P = '<path d="M3 1.5v11l9-5.5z" fill="currentColor"/>', S = '<rect x="2.5" y="2" width="3.4" height="10" rx="1" fill="currentColor"/><rect x="8.1" y="2" width="3.4" height="10" rx="1" fill="currentColor"/>';
+const L = [
+  {fr:'Dormeur', ru:'Спящий', sub:'la boucle', c:'#18203A', t:'#F1ECE2', a:'#F2C14E', g:'#3a4a8a',
+   ico:'<circle cx="28" cy="38" r="16"/><path d="M19 38q4 4 8 0M30 38q4 4 8 0M25 46q3 2 6 0"/><path d="M42 8h9l-9 10h9M50 24h6l-6 7h6"/>'},
+  {fr:'Combattant', ru:'Борец', sub:'le galop', c:'#252D5C', t:'#F1ECE2', a:'#F2C14E', g:'#5b4fa0',
+   ico:'<path d="M22 32v-9a4 4 0 0 1 8 0v6M30 27v-7a4 4 0 0 1 8 0v8M38 28v-5a4 4 0 0 1 8 0v13"/><path d="M22 32c-4 1-5 5-3 9l3 5c2 3 5 4 9 4h5c6 0 10-4 10-11v-3"/><path d="M22 32h9a4 4 0 0 1 0 8h-5"/><path d="M27 50v8h16v-8"/><path d="M8 18l6 4M6 30h7"/>'},
+  {fr:'Chercheur', ru:'Искатель', sub:'la table d’étude', c:'#3D3474', t:'#F1ECE2', a:'#F2C14E', g:'#8a5fb0',
+   ico:'<path d="M6 34c9-3 18-3 26 2v22c-8-5-17-5-26-2zM58 34c-9-3-18-3-26 2v22c8-5 17-5 26-2z"/><path d="M27 10a5 5 0 1 1 7 4.5c-2 1-2 2.5-2 4.5"/><circle cx="32" cy="25" r="1.2" fill="currentColor"/>'},
+  {fr:'Personnalité', ru:'Личность', sub:'l’appui', c:'#6A3A7C', t:'#F6EFE3', a:'#F2C14E', g:'#c06aa8',
+   ico:'<circle cx="32" cy="22" r="14" fill="var(--a)" fill-opacity=".35"/><path d="M32 52V30M32 36l-7-7M32 32l6-6"/><path d="M12 52h40M32 52l-9 7M32 52l9 7M32 52v8"/>'},
+  {fr:'Joueur', ru:'Игрок', sub:'le jeu', c:'#A2456E', t:'#FFF6EC', a:'#FFD166', g:'#e9799a',
+   ico:'<g transform="rotate(-12 30 34)"><rect x="12" y="16" width="36" height="36" rx="8"/><g fill="currentColor" stroke="none"><circle cx="21" cy="25" r="3"/><circle cx="39" cy="25" r="3"/><circle cx="30" cy="34" r="3"/><circle cx="21" cy="43" r="3"/><circle cx="39" cy="43" r="3"/></g></g><path d="M52 8q6 4 4 11M57 26q3 2 2 6"/>'},
+  {fr:'Mage', ru:'Маг', sub:'la résonance', c:'#C2505A', t:'#FFF6EC', a:'#FFE08A', g:'#f08a7a',
+   ico:'<path d="M6 36q26-24 52 0q-26 24-52 0z"/><circle cx="32" cy="36" r="9" fill="var(--a)" fill-opacity=".5"/><circle cx="32" cy="36" r="3.5" fill="currentColor"/><path d="M32 4v7M17 8l3 6M47 8l-3 6M7 17l5 4M57 17l-5 4"/>'},
+  {fr:'Créateur', ru:'Творец', sub:'la construction', c:'#E88A47', t:'#2B2D42', a:'#2B2D42', g:'#ffd08a',
+   ico:'<path d="M6 58h46M12 58V34h14v24M26 58V22h14v36"/><path d="M17 40h4M17 47h4M31 28h4M31 35h4M31 42h4"/><path d="M50 58V8M36 8h24M50 14l8-6M40 8v9"/><path d="M38 20q2 3 4 0"/>'},
+  {fr:'Source', ru:'Источник', sub:'l’unité', c:'#F2C14E', t:'#2B2D42', a:'#B5473A', g:'#fff1c2',
+   ico:'<circle cx="32" cy="32" r="11" fill="#fff6d8"/><path d="M32 4v10M32 50v10M4 32h10M50 32h10M12 12l7 7M45 45l7 7M52 12l-7 7M19 45l-7 7"/>'}
+];
+const dur = [8,7,9,8,7,10,11,10];
+const grid = document.getElementById('grid');
+const VID = {1:'video/n1.mp4', 2:'video/n2.mp4', 3:'video/n3.mp4', 4:'video/n4.mp4', 5:'video/n5.mp4', 6:'video/n6.mp4', 7:'video/n7.mp4', 8:'video/n8.mp4'};
+grid.innerHTML = L.map((l,i)=>`<div class="cell" style="--c:${l.c};--t:${l.t};--a:${l.a};--glow:${l.g}">
+  ${VID[i+1]?`<button class="vid" type="button" data-v="${i+1}" aria-label="Voir la vidéo de 30 secondes du niveau ${i+1}"><svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="1" y="2.5" width="9" height="9" rx="2" fill="currentColor"/><path d="M10.5 6l3-2v6l-3-2z" fill="currentColor"/></svg><span class="lbl">Vidéo </span>30 s</button>`:''}
+  <button class="card" type="button" id="niv${i+1}" aria-pressed="false" aria-label="Niveau ${i+1}, ${l.fr} : écouter le thème">
+    <span class="num">Niveau ${i+1}</span>
+    <span class="pic">
+      <svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle class="bg" cx="50" cy="50" r="46"/><circle class="fg" cx="50" cy="50" r="46"/></svg>
+      <svg class="ico" viewBox="0 0 64 64" aria-hidden="true">${l.ico}</svg>
+    </span>
+    <span class="fr">${l.fr}</span>
+    <span class="ru" lang="ru">${l.ru}</span>
+    <span class="sub"><span class="play"><svg width="12" height="12" viewBox="0 0 14 14" aria-hidden="true">${P}</svg></span><span>${l.sub} <span class="d">· ${dur[i]} s</span></span></span>
+  </button></div>`).join('');
+
+const tracks = L.map((_,i)=>new Audio(`audio/n${i+1}.mp3`));
+const sigA = new Audio('audio/signature.mp3');
+tracks.forEach(a=>a.preload='auto');
+let cur = null, el = null, raf = 0;
+
+function setUI(node, on){
+  if(!node) return;
+  node.classList.toggle('on', on);
+  node.setAttribute('aria-pressed', on ? 'true' : 'false');
+  const ic = node.id === 'sig' ? node.querySelector('svg') : node.querySelector('.play svg');
+  ic.innerHTML = on ? S : P;
+  const fg = node.querySelector('.fg');
+  if(fg && !on) fg.style.strokeDashoffset = 289;
+}
+function stop(){
+  if(cur){ cur.pause(); cur.currentTime = 0; }
+  setUI(el, false); cur = null; el = null; cancelAnimationFrame(raf);
+}
+function tick(){
+  if(!cur || !el) return;
+  const fg = el.querySelector('.fg');
+  if(fg && cur.duration) fg.style.strokeDashoffset = 289 * (1 - cur.currentTime / cur.duration);
+  raf = requestAnimationFrame(tick);
+}
+function toggle(audio, node){
+  if(cur === audio){ stop(); return; }
+  stop();
+  cur = audio; el = node; setUI(node, true);
+  audio.currentTime = 0;
+  const p = audio.play();
+  if(p && p.catch) p.catch(()=>stop());
+  audio.onended = ()=>{ if(cur === audio) stop(); };
+  tick();
+}
+L.forEach((_,i)=>document.getElementById(`niv${i+1}`).addEventListener('click', e=>toggle(tracks[i], e.currentTarget)));
+document.getElementById('sig').addEventListener('click', e=>toggle(sigA, e.currentTarget));
+const ov = document.getElementById('ov'), vp = document.getElementById('vplayer');
+function closeVideo(){ vp.pause(); ov.classList.remove('on'); }
+document.querySelectorAll('.vid').forEach(b=>b.addEventListener('click', ()=>{
+  stop();
+  vp.src = VID[b.dataset.v];
+  ov.classList.add('on');
+  const p = vp.play(); if(p && p.catch) p.catch(()=>{});
+  document.getElementById('vclose').focus();
+}));
+document.getElementById('vclose').addEventListener('click', closeVideo);
+ov.addEventListener('click', e=>{ if(e.target === ov) closeVideo(); });
+document.addEventListener('keydown', e=>{ if(e.key === 'Escape'){ stop(); closeVideo(); } });
+}
+</script>
+</body>
+</html>

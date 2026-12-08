@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<title>Planches des quatre mélodies</title>
+<meta name="claude:search" content="Une page qui montre quatre mélodies courtes de plusieurs façons, de la partition classique à des représentations graphiques en couleur, dont une ligne colorée à deux voix où la forme des barres traduit le timbre. On écoute chaque mélodie et on suit la lecture sur les planches : partition annotée, notation chiffrée, ligne colorée façon piano roll, relief, cadran. Planches blanches, notes colorées par nom.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Spectral:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday, un atelier de lecture musicale
+   IDEA le portfolio d'un graveur de musique : la même mélodie tirée en six planches
+   PICTURE les quatre mélodies en relief côte à côte, puis chaque planche dessinée en grand
+   COLOUR blanc, encre noire, douze couleurs fixes de notes (la en violet = la maison)
+   TYPE Spectral pour les titres, Inter pour le texte
+   LAYOUT titre, cartes des quatre mélodies, barre de lecture collante, planches pleine largeur empilées */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111217);--ink:light-dark(#16161c,#ecedf2);--mute:light-dark(#5c5e6a,#a4a7b4);--rule:light-dark(#e3e3ea,#2a2c36);--soft:light-dark(#f4f4f8,#1a1b22);--home:light-dark(#efeafc,#241f38);--calm:light-dark(#2f4fd8,#7b93ff);--tens:light-dark(#e8930c,#ffb444)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:Spectral,Georgia,serif;font-weight:600;line-height:1.05;letter-spacing:-.02em;text-wrap:balance;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding:0 max(4vw,16px)}
+svg text{font-family:Inter,system-ui,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:3px}
+button{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{padding-top:clamp(28px,4vw,56px);padding-bottom:20px}
+.top h1{font-size:clamp(32px,5vw,50px);max-width:16em}
+.top p{color:var(--mute);max-width:42em;margin:14px 0 0}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:26px}
+@media(max-width:860px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{border:1px solid var(--rule);border-radius:14px;padding:14px 14px 10px;background:var(--bg);text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:6px;min-height:200px}
+.card[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.card:focus-visible{outline:3px solid var(--calm);outline-offset:2px}
+.card b{font-family:Spectral,Georgia,serif;font-size:22px;font-weight:600;line-height:1.1}
+.card small{color:var(--mute);font-size:13px;line-height:1.35}
+.card svg{width:100%;height:96px;margin-top:auto}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;margin:20px 0 0;font-size:14px;color:var(--mute);align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:7px;margin-right:5px;vertical-align:-2px}
+</style>
+<header class="wrap top">
+  <h1>Les quatre mélodies, de la partition au dessin</h1>
+  <p>Chaque mélodie est jouée par de vrais instruments échantillonnés et dessinée en six planches, de la plus classique à la plus libre. Choisis une mélodie, lance la lecture : toutes les planches suivent le son.</p>
+  <div class="cards" id="cards"></div>
+  <div class="legend" id="legend"><span>Couleur de chaque note, la même sur toutes les planches :</span></div>
+</header>
+
+<style>
+.bar{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-block:1px solid var(--rule)}
+.bar .wrap{display:flex;align-items:center;gap:12px;padding-block:8px;flex-wrap:wrap}
+.pills{display:flex;gap:6px}
+.pill{width:44px;height:44px;border-radius:22px;border:1px solid var(--rule);background:var(--bg);font-weight:600;cursor:pointer}
+.pill[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.play{height:44px;padding:0 18px 0 14px;border-radius:22px;border:0;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer;display:flex;align-items:center;gap:8px}
+.play:focus-visible,.pill:focus-visible{outline:3px solid var(--calm);outline-offset:2px}
+.prog{flex:1 1 160px;height:6px;border-radius:3px;background:var(--rule);position:relative;cursor:pointer}
+.prog span{position:absolute;inset:0 auto 0 0;width:0;background:var(--ink);border-radius:3px}
+.now{font-size:14px;color:var(--mute);white-space:nowrap}
+</style>
+<div class="bar"><div class="wrap">
+  <div class="pills" id="pills"></div>
+  <button class="play" id="play" type="button"><svg width="14" height="14" viewBox="0 0 14 14" id="picon"><path d="M2 1 L13 7 L2 13 Z" fill="currentColor"/></svg><span id="plabel">Écouter</span></button>
+  <div class="prog" id="prog"><span id="progf"></span></div>
+  <span class="now" id="now"></span>
+</div></div>
+
+<style>
+.plate{padding:clamp(30px,4vw,52px) 0;border-bottom:1px solid var(--rule)}
+.plate h2{font-size:clamp(26px,3.4vw,36px)}
+.plate .lead{color:var(--mute);max-width:46em;margin:10px 0 18px}
+.sheet{background:var(--bg);border:1px solid var(--rule);border-radius:12px;padding:14px}
+.abc svg{color:var(--ink)}
+.abc .abcjs-annotation,.abc .abcjs-chord{font-family:Inter,system-ui,sans-serif}
+.fig{position:relative}
+.fig>svg{display:block;width:100%}
+.note-on{stroke:var(--ink);stroke-width:2.5px}
+.rkey{display:flex;flex-wrap:wrap;gap:10px 28px;margin-top:10px;font-size:14px;color:var(--mute);line-height:1.35}
+.spec{display:flex;align-items:center;gap:10px}
+.spec b{color:var(--ink);font-weight:600}
+.jp{display:flex;flex-wrap:wrap;row-gap:22px;align-items:flex-start;font-variant-numeric:tabular-nums}
+.jp .head{width:100%;font-size:14px;color:var(--mute)}
+.jp .ms{display:flex;align-items:flex-start;border-right:1.5px solid var(--ink);padding:0 6px;min-height:76px}
+.jp .ms.end{border-right:4px double var(--ink)}
+.jp .c{display:flex;flex-direction:column;align-items:center;width:30px}
+.jp .d{height:10px;font-size:14px;line-height:10px}
+.jp .n{font-size:24px;font-weight:500;line-height:30px;min-width:22px;text-align:center;position:relative}
+.jp .n.u1{box-shadow:0 2px 0 var(--ink)}
+.jp .n.u2{box-shadow:0 2px 0 var(--ink),0 6px 0 var(--ink)}
+.jp .n.on{color:var(--calm)}
+.jp .nm{font-size:13px;color:var(--mute);margin-top:6px}
+.jp .sh{font-size:14px;vertical-align:top}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;align-items:center}
+@media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
+.verdict{padding:clamp(30px,4vw,52px) 0 64px}
+.verdict h2{font-size:clamp(26px,3.4vw,36px)}
+.verdict ul{max-width:46em;padding-left:1.1em}
+.verdict li{margin:6px 0}
+.small{font-size:13px;color:var(--mute)}
+</style>
+<main class="wrap">
+  <section class="plate" id="p1">
+    <h2>1. La partition</h2>
+    <p class="lead">Ce que lit un musicien. La hauteur se lit sur les cinq lignes, la durée à la forme de la note. C'est exact et universel, mais muet pour qui ne l'a pas appris.</p>
+    <div class="sheet"><div class="abc" id="abc1"></div></div>
+  </section>
+  <section class="plate" id="p2">
+    <h2>2. La partition annotée</h2>
+    <p class="lead">La même partition, avec le nom de chaque note dessous et sa couleur sur la tête de note. Au-dessus : les accords, le rôle de chaque phrase et les nuances (p doux, mp, mf, f fort). Le signe en arc sur la dernière note veut dire « tenir plus longtemps ».</p>
+    <div class="sheet"><div class="abc" id="abc2"></div></div>
+  </section>
+  <section class="plate" id="p3">
+    <h2>3. La notation chiffrée</h2>
+    <p class="lead">Le système en usage en Chine (jianpu). Chaque note est un chiffre de 1 à 7, le 1 étant le do de la tonalité. Un point au-dessus du chiffre monte d'une octave, un point dessous descend. Un trait sous le chiffre divise sa durée par deux, deux traits par quatre ; un tiret prolonge d'un temps, un point après le chiffre de moitié.</p>
+    <div class="sheet"><div class="jp" id="jp"></div></div>
+  </section>
+  <section class="plate" id="p4">
+    <h2>4. La ligne colorée</h2>
+    <p class="lead">Le temps va de gauche à droite, la hauteur de bas en haut, au demi-ton près. Une barre longue est une note longue, une barre épaisse une note jouée fort. La couleur nomme la note. La bande violette marque la, la note où la mélodie revient se poser. Les sauts sont nommés (tierce, quarte…), les phrases sont en haut. Sous la mélodie, une seconde ligne montre la voix grave, puis les accords.</p>
+    <p class="lead">La forme de chaque barre dit le timbre, mesuré sur le son réellement joué. Un bord lisse pour un son pur, un bord dentelé pour un son riche en harmoniques. Une barre qui s'amincit pour un son qui s'éteint, comme une corde de piano frappée ; une barre qui s'épaissit lentement pour un son qui s'installe, comme un chœur.</p>
+    <div class="sheet"><div class="fig" id="roll"></div><div class="rkey" id="rollkey"></div></div>
+  </section>
+  <section class="plate" id="p5">
+    <h2>5. Le relief</h2>
+    <p class="lead">La mélodie comme un paysage : ses sommets, ses vallées, son retour au point de départ. En bleu, les notes qui reposent sur l'accord ; en ambre, celles qui frottent et appellent la suite. Dessous, l'empreinte rythmique : la mélodie sans ses hauteurs, une capsule par note.</p>
+    <div class="sheet"><div class="fig" id="relief"></div></div>
+  </section>
+  <section class="plate" id="p6">
+    <h2>6. La constellation</h2>
+    <div class="two">
+      <div>
+        <p class="lead">Chaque note a sa place sur un cadran, la en haut, les autres dans l'ordre de la gamme comme les heures. Plus la note est aiguë, plus elle s'éloigne du centre. Le trait relie les notes dans l'ordre où on les entend, du pâle au foncé ; un point plus gros est une note plus longue.</p>
+        <p class="lead">Chaque mélodie y dessine sa figure : un escalier en spirale, une complainte qui oscille, un hymne qui tourne autour de do et mi, une fanfare qui martèle la avant de s'échapper.</p>
+      </div>
+      <div class="sheet"><div class="fig" id="const"></div></div>
+    </div>
+  </section>
+  <section class="verdict">
+    <h2>Le système que je propose : la ligne colorée</h2>
+    <ul>
+      <li><b>Lisible sans solfège.</b> Haut veut dire aigu, long veut dire long, épais veut dire fort, et chaque note garde sa couleur partout.</li>
+      <li><b>Exacte pour un musicien.</b> Chaque demi-ton a sa rangée et chaque temps sa colonne : on peut la recopier en partition sans rien perdre. C'est le « piano roll » des logiciels de musique, enrichi des couleurs des méthodes Figurenotes et Boomwhackers, des noms d'intervalles et de la grille d'accords.</li>
+      <li><b>Elle montre aussi le timbre, en simplifié.</b> Le bord de la barre suit la richesse en harmoniques, sa silhouette suit la façon dont le son naît et s'éteint. Ce sont les deux critères que retiennent les spécialistes de l'analyse du son, de Pierre Schaeffer aux logiciels de spectrogramme.</li>
+      <li><b>Elle accueille plusieurs voix :</b> une ligne par voix, sur la même grille de temps. Un contre-chant ou une seconde mélodie s'ajouterait de la même façon.</li>
+      <li><b>Ce qu'elle ne montre pas :</b> les inflexions fines du jeu, vibrato ou souffle. Pour cela, il faut écouter.</li>
+    </ul>
+    <p class="small">Sons : banque General MIDI libre TimGM6mb, rendue sans effet synthétique. Partitions gravées avec abcjs.</p>
+  </section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/abcjs/6.4.3/abcjs-basic-min.js"></script>
+<script>
+{
+const DATA = [{"id": "A", "title": "L'escalier", "bpm": 84, "meter": 4, "lead": 0.5, "dur": 27.79, "audio": "audio/A.mp3", "notes": [{"m": 69, "b": 0.0, "d": 1, "v": 0.555}, {"m": 72, "b": 1.0, "d": 0.5, "v": 0.495}, {"m": 71, "b": 1.5, "d": 0.5, "v": 0.508}, {"m": 76, "b": 2.0, "d": 2, "v": 0.523}, {"m": 74, "b": 4.0, "d": 1, "v": 0.67}, {"m": 72, "b": 5.0, "d": 1, "v": 0.625}, {"m": 71, "b": 6.0, "d": 2, "v": 0.66}, {"m": 71, "b": 8.0, "d": 1, "v": 0.807}, {"m": 74, "b": 9.0, "d": 0.5, "v": 0.757}, {"m": 72, "b": 9.5, "d": 0.5, "v": 0.77}, {"m": 78, "b": 10.0, "d": 2, "v": 0.783}, {"m": 76, "b": 12.0, "d": 1, "v": 0.904}, {"m": 74, "b": 13.0, "d": 1, "v": 0.838}, {"m": 72, "b": 14.0, "d": 2, "v": 0.846}, {"m": 72, "b": 16.0, "d": 1, "v": 0.928}, {"m": 76, "b": 17.0, "d": 0.5, "v": 0.841}, {"m": 74, "b": 17.5, "d": 0.5, "v": 0.836}, {"m": 79, "b": 18.0, "d": 2, "v": 0.829}, {"m": 78, "b": 20.0, "d": 1, "v": 0.872}, {"m": 76, "b": 21.0, "d": 0.5, "v": 0.767}, {"m": 74, "b": 21.5, "d": 0.5, "v": 0.753}, {"m": 76, "b": 22.0, "d": 2, "v": 0.738}, {"m": 81, "b": 24.0, "d": 1.5, "v": 0.853}, {"m": 79, "b": 25.5, "d": 0.5, "v": 0.62}, {"m": 78, "b": 26.0, "d": 1, "v": 0.602}, {"m": 76, "b": 27.0, "d": 1, "v": 0.567}, {"m": 74, "b": 28.0, "d": 1, "v": 0.614}, {"m": 71, "b": 29.0, "d": 1, "v": 0.504}, {"m": 69, "b": 30.0, "d": 4, "v": 0.48}], "written": [{"m": 69, "b": 0.0, "d": 1, "ferm": false}, {"m": 72, "b": 1.0, "d": 0.5, "ferm": false}, {"m": 71, "b": 1.5, "d": 0.5, "ferm": false}, {"m": 76, "b": 2.0, "d": 2, "ferm": false}, {"m": 74, "b": 4.0, "d": 1, "ferm": false}, {"m": 72, "b": 5.0, "d": 1, "ferm": false}, {"m": 71, "b": 6.0, "d": 2, "ferm": false}, {"m": 71, "b": 8.0, "d": 1, "ferm": false}, {"m": 74, "b": 9.0, "d": 0.5, "ferm": false}, {"m": 72, "b": 9.5, "d": 0.5, "ferm": false}, {"m": 78, "b": 10.0, "d": 2, "ferm": false}, {"m": 76, "b": 12.0, "d": 1, "ferm": false}, {"m": 74, "b": 13.0, "d": 1, "ferm": false}, {"m": 72, "b": 14.0, "d": 2, "ferm": false}, {"m": 72, "b": 16.0, "d": 1, "ferm": false}, {"m": 76, "b": 17.0, "d": 0.5, "ferm": false}, {"m": 74, "b": 17.5, "d": 0.5, "ferm": false}, {"m": 79, "b": 18.0, "d": 2, "ferm": false}, {"m": 78, "b": 20.0, "d": 1, "ferm": false}, {"m": 76, "b": 21.0, "d": 0.5, "ferm": false}, {"m": 74, "b": 21.5, "d": 0.5, "ferm": false}, {"m": 76, "b": 22.0, "d": 2, "ferm": false}, {"m": 81, "b": 24.0, "d": 1.5, "ferm": false}, {"m": 79, "b": 25.5, "d": 0.5, "ferm": false}, {"m": 78, "b": 26.0, "d": 1, "ferm": false}, {"m": 76, "b": 27.0, "d": 1, "ferm": false}, {"m": 74, "b": 28.0, "d": 1, "ferm": false}, {"m": 71, "b": 29.0, "d": 1, "ferm": false}, {"m": 69, "b": 30.0, "d": 2.0, "ferm": true}], "chords": [{"b0": 0, "b1": 4, "n": "Am"}, {"b0": 4, "b1": 8, "n": "G"}, {"b0": 8, "b1": 12, "n": "Bm"}, {"b0": 12, "b1": 16, "n": "Am"}, {"b0": 16, "b1": 20, "n": "C"}, {"b0": 20, "b1": 24, "n": "D"}, {"b0": 24, "b1": 26.0, "n": "Am"}, {"b0": 26.0, "b1": 28, "n": "D"}, {"b0": 28, "b1": 30.0, "n": "G"}, {"b0": 30.0, "b1": 32, "n": "Am"}], "phrases": [{"b0": 0, "b1": 8, "label": "le motif"}, {"b0": 8, "b1": 16, "label": "le motif, une marche plus haut"}, {"b0": 16, "b1": 24, "label": "encore une marche"}, {"b0": 24, "b1": 32, "label": "sommet, puis retour à la"}], "bars": 8, "key": "ADor", "jianpu_do": 7, "abc": "X:1\nM:4/4\nL:1/8\nQ:1/4=84\nK:ADor\nA2 cB e4| d2 c2 B4| B2 dc f4| e2 d2 c4| \nc2 ed g4| f2 ed e4| a3g f2 e2| d2 B2 !fermata!A4 |]\n", "abc2": "X:1\nM:4/4\nL:1/8\nQ:1/4=84\nK:ADor\n\"^le motif\"!mp!\"Am\"A2 cB e4| !mf!\"G\"d2 c2 B4| \"^le motif, une marche plus haut\"\"Bm\"B2 dc f4| !f!\"Am\"e2 d2 c4| \nw: la do si mi ré do si si ré do fa♯ mi ré do\n\"^encore une marche\"\"C\"c2 ed g4| \"D\"f2 ed e4| \"^sommet, puis retour à la\"\"Am\"a3g \"D\"f2 e2| !mp!\"G\"d2 B2 \"Am\"!fermata!A4 |]\nw: do mi ré sol fa♯ mi ré mi la sol fa♯ mi ré si la\n", "voices": [{"role": "mélodie", "inst": "piano", "rough": 0.1, "att": 0.013, "tau": 0.32, "cr": 1.16}, {"role": "main gauche", "inst": "piano", "notes": [{"m": 45, "b": 0.0, "d": 0.5, "v": 0.4}, {"m": 52, "b": 0.5, "d": 0.5, "v": 0.25}, {"m": 57, "b": 1.0, "d": 0.5, "v": 0.25}, {"m": 60, "b": 1.5, "d": 0.5, "v": 0.25}, {"m": 45, "b": 2.0, "d": 0.5, "v": 0.4}, {"m": 52, "b": 2.5, "d": 0.5, "v": 0.25}, {"m": 57, "b": 3.0, "d": 0.5, "v": 0.25}, {"m": 60, "b": 3.5, "d": 0.5, "v": 0.25}, {"m": 43, "b": 4.0, "d": 0.5, "v": 0.4}, {"m": 50, "b": 4.5, "d": 0.5, "v": 0.25}, {"m": 55, "b": 5.0, "d": 0.5, "v": 0.25}, {"m": 59, "b": 5.5, "d": 0.5, "v": 0.25}, {"m": 43, "b": 6.0, "d": 0.5, "v": 0.4}, {"m": 50, "b": 6.5, "d": 0.5, "v": 0.25}, {"m": 55, "b": 7.0, "d": 0.5, "v": 0.25}, {"m": 59, "b": 7.5, "d": 0.5, "v": 0.25}, {"m": 47, "b": 8.0, "d": 0.5, "v": 0.4}, {"m": 54, "b": 8.5, "d": 0.5, "v": 0.25}, {"m": 59, "b": 9.0, "d": 0.5, "v": 0.25}, {"m": 59, "b": 9.5, "d": 0.5, "v": 0.25}, {"m": 47, "b": 10.0, "d": 0.5, "v": 0.4}, {"m": 54, "b": 10.5, "d": 0.5, "v": 0.25}, {"m": 59, "b": 11.0, "d": 0.5, "v": 0.25}, {"m": 59, "b": 11.5, "d": 0.5, "v": 0.25}, {"m": 45, "b": 12.0, "d": 0.5, "v": 0.4}, {"m": 52, "b": 12.5, "d": 0.5, "v": 0.25}, {"m": 57, "b": 13.0, "d": 0.5, "v": 0.25}, {"m": 60, "b": 13.5, "d": 0.5, "v": 0.25}, {"m": 45, "b": 14.0, "d": 0.5, "v": 0.4}, {"m": 52, "b": 14.5, "d": 0.5, "v": 0.25}, {"m": 57, "b": 15.0, "d": 0.5, "v": 0.25}, {"m": 60, "b": 15.5, "d": 0.5, "v": 0.25}, {"m": 48, "b": 16.0, "d": 0.5, "v": 0.4}, {"m": 55, "b": 16.5, "d": 0.5, "v": 0.25}, {"m": 60, "b": 17.0, "d": 0.5, "v": 0.25}, {"m": 60, "b": 17.5, "d": 0.5, "v": 0.25}, {"m": 48, "b": 18.0, "d": 0.5, "v": 0.4}, {"m": 55, "b": 18.5, "d": 0.5, "v": 0.25}, {"m": 60, "b": 19.0, "d": 0.5, "v": 0.25}, {"m": 60, "b": 19.5, "d": 0.5, "v": 0.25}, {"m": 50, "b": 20.0, "d": 0.5, "v": 0.4}, {"m": 57, "b": 20.5, "d": 0.5, "v": 0.25}, {"m": 62, "b": 21.0, "d": 0.5, "v": 0.25}, {"m": 57, "b": 21.5, "d": 0.5, "v": 0.25}, {"m": 50, "b": 22.0, "d": 0.5, "v": 0.4}, {"m": 57, "b": 22.5, "d": 0.5, "v": 0.25}, {"m": 62, "b": 23.0, "d": 0.5, "v": 0.25}, {"m": 57, "b": 23.5, "d": 0.5, "v": 0.25}, {"m": 45, "b": 24.0, "d": 0.5, "v": 0.4}, {"m": 52, "b": 24.5, "d": 0.5, "v": 0.25}, {"m": 57, "b": 25.0, "d": 0.5, "v": 0.25}, {"m": 60, "b": 25.5, "d": 0.5, "v": 0.25}, {"m": 50, "b": 26.0, "d": 0.5, "v": 0.4}, {"m": 57, "b": 26.5, "d": 0.5, "v": 0.25}, {"m": 62, "b": 27.0, "d": 0.5, "v": 0.25}, {"m": 57, "b": 27.5, "d": 0.5, "v": 0.25}, {"m": 43, "b": 28.0, "d": 0.5, "v": 0.4}, {"m": 50, "b": 28.5, "d": 0.5, "v": 0.25}, {"m": 55, "b": 29.0, "d": 0.5, "v": 0.25}, {"m": 59, "b": 29.5, "d": 0.5, "v": 0.25}, {"m": 45, "b": 30.0, "d": 0.5, "v": 0.4}, {"m": 52, "b": 30.5, "d": 0.5, "v": 0.25}, {"m": 57, "b": 31.0, "d": 0.5, "v": 0.25}, {"m": 60, "b": 31.5, "d": 0.5, "v": 0.25}, {"m": 45, "b": 32.0, "d": 3.5, "v": 0.4}, {"m": 52, "b": 32.5, "d": 3.5, "v": 0.25}, {"m": 57, "b": 33.0, "d": 3.5, "v": 0.25}, {"m": 60, "b": 33.5, "d": 3.5, "v": 0.25}], "rough": 0.1, "att": 0.013, "tau": 0.32, "cr": 1.16}]}, {"id": "B", "title": "La complainte", "bpm": 63, "meter": 3, "lead": 0.5, "dur": 28.26, "audio": "audio/B.mp3", "notes": [{"m": 76, "b": 0.0, "d": 2, "v": 0.555}, {"m": 81, "b": 2.0, "d": 1, "v": 0.542}, {"m": 79, "b": 3.0, "d": 1, "v": 0.667}, {"m": 77, "b": 4.0, "d": 1, "v": 0.633}, {"m": 76, "b": 5.0, "d": 1, "v": 0.679}, {"m": 74, "b": 6.0, "d": 1.5, "v": 0.802}, {"m": 76, "b": 7.5, "d": 0.5, "v": 0.778}, {"m": 77, "b": 8.0, "d": 1, "v": 0.794}, {"m": 76, "b": 9.0, "d": 3, "v": 0.9}, {"m": 76, "b": 12.0, "d": 1, "v": 0.929}, {"m": 81, "b": 13.0, "d": 1, "v": 0.841}, {"m": 84, "b": 14.0, "d": 1, "v": 0.925}, {"m": 83, "b": 15.0, "d": 1.5, "v": 0.88}, {"m": 81, "b": 16.5, "d": 0.5, "v": 0.75}, {"m": 79, "b": 17.0, "d": 1, "v": 0.731}, {"m": 77, "b": 18.0, "d": 1, "v": 0.769}, {"m": 76, "b": 19.0, "d": 1, "v": 0.643}, {"m": 74, "b": 20.0, "d": 1, "v": 0.597}, {"m": 76, "b": 21.0, "d": 1, "v": 0.632}, {"m": 69, "b": 22.0, "d": 4, "v": 0.511}], "written": [{"m": 76, "b": 0.0, "d": 2, "ferm": false}, {"m": 81, "b": 2.0, "d": 1, "ferm": false}, {"m": 79, "b": 3.0, "d": 1, "ferm": false}, {"m": 77, "b": 4.0, "d": 1, "ferm": false}, {"m": 76, "b": 5.0, "d": 1, "ferm": false}, {"m": 74, "b": 6.0, "d": 1.5, "ferm": false}, {"m": 76, "b": 7.5, "d": 0.5, "ferm": false}, {"m": 77, "b": 8.0, "d": 1, "ferm": false}, {"m": 76, "b": 9.0, "d": 3, "ferm": false}, {"m": 76, "b": 12.0, "d": 1, "ferm": false}, {"m": 81, "b": 13.0, "d": 1, "ferm": false}, {"m": 84, "b": 14.0, "d": 1, "ferm": false}, {"m": 83, "b": 15.0, "d": 1.5, "ferm": false}, {"m": 81, "b": 16.5, "d": 0.5, "ferm": false}, {"m": 79, "b": 17.0, "d": 1, "ferm": false}, {"m": 77, "b": 18.0, "d": 1, "ferm": false}, {"m": 76, "b": 19.0, "d": 1, "ferm": false}, {"m": 74, "b": 20.0, "d": 1, "ferm": false}, {"m": 76, "b": 21.0, "d": 1, "ferm": false}, {"m": 69, "b": 22.0, "d": 2.0, "ferm": true}], "chords": [{"b0": 0, "b1": 3, "n": "Am"}, {"b0": 3, "b1": 6, "n": "C"}, {"b0": 6, "b1": 9, "n": "Dm"}, {"b0": 9, "b1": 12, "n": "E"}, {"b0": 12, "b1": 15, "n": "Am"}, {"b0": 15, "b1": 18, "n": "G"}, {"b0": 18, "b1": 21, "n": "Dm"}, {"b0": 21, "b1": 22, "n": "E"}, {"b0": 22, "b1": 24, "n": "Am"}], "phrases": [{"b0": 0, "b1": 12, "label": "question : s'arrête en suspens sur mi"}, {"b0": 12, "b1": 24, "label": "réponse : monte plus haut, revient sur la"}], "bars": 8, "key": "Am", "jianpu_do": 0, "abc": "X:1\nM:3/4\nL:1/8\nQ:1/4=63\nK:Am\ne4 a2| g2 f2 e2| d3e f2| e6| \ne2 a2 c'2| b3a g2| f2 e2 d2| e2 !fermata!A4 |]\n", "abc2": "X:1\nM:3/4\nL:1/8\nQ:1/4=63\nK:Am\n\"^question : s'arrête en suspens sur mi\"!mp!\"Am\"e4 a2| !mf!\"C\"g2 f2 e2| \"Dm\"d3e f2| !f!\"E\"e6| \nw: mi la sol fa mi ré mi fa mi\n\"^réponse : monte plus haut, revient sur la\"\"Am\"e2 a2 c'2| \"G\"b3a g2| !mf!\"Dm\"f2 e2 d2| !mp!\"E\"e2 \"Am\"!fermata!A4 |]\nw: mi la do si la sol fa mi ré mi la\n", "voices": [{"role": "mélodie", "inst": "violon", "rough": 0.48, "att": 0.035, "tau": 20.0, "cr": 1.8}, {"role": "basse", "inst": "violoncelle", "notes": [{"m": 45, "b": 0.0, "d": 1.0, "v": 0.4}, {"m": 48, "b": 3.0, "d": 1.0, "v": 0.4}, {"m": 50, "b": 6.0, "d": 1.0, "v": 0.4}, {"m": 40, "b": 9.0, "d": 1.0, "v": 0.4}, {"m": 45, "b": 12.0, "d": 1.0, "v": 0.4}, {"m": 43, "b": 15.0, "d": 1.0, "v": 0.4}, {"m": 50, "b": 18.0, "d": 1.0, "v": 0.4}, {"m": 40, "b": 21.0, "d": 1.0, "v": 0.4}, {"m": 45, "b": 24.0, "d": 2.625, "v": 0.4}], "rough": 0.0, "att": 0.016, "tau": 20.0, "cr": 1.04}]}, {"id": "C", "title": "L'hymne", "bpm": 92, "meter": 4, "lead": 0.5, "dur": 25.67, "audio": "audio/C.mp3", "notes": [{"m": 69, "b": 0.0, "d": 0.5, "v": 0.555}, {"m": 69, "b": 0.5, "d": 0.5, "v": 0.483}, {"m": 72, "b": 1.0, "d": 1, "v": 0.495}, {"m": 76, "b": 2.0, "d": 1, "v": 0.523}, {"m": 76, "b": 3.0, "d": 1, "v": 0.555}, {"m": 74, "b": 4.0, "d": 1, "v": 0.67}, {"m": 72, "b": 5.0, "d": 0.5, "v": 0.625}, {"m": 74, "b": 5.5, "d": 0.5, "v": 0.643}, {"m": 76, "b": 6.0, "d": 2, "v": 0.66}, {"m": 69, "b": 8.0, "d": 0.5, "v": 0.807}, {"m": 69, "b": 8.5, "d": 0.5, "v": 0.742}, {"m": 72, "b": 9.0, "d": 1, "v": 0.757}, {"m": 76, "b": 10.0, "d": 1, "v": 0.783}, {"m": 79, "b": 11.0, "d": 1, "v": 0.806}, {"m": 77, "b": 12.0, "d": 1.5, "v": 0.904}, {"m": 76, "b": 13.5, "d": 0.5, "v": 0.843}, {"m": 74, "b": 14.0, "d": 2, "v": 0.846}, {"m": 84, "b": 16.0, "d": 2, "v": 1.0}, {"m": 83, "b": 18.0, "d": 1, "v": 0.829}, {"m": 81, "b": 19.0, "d": 1, "v": 0.813}, {"m": 79, "b": 20.0, "d": 1, "v": 0.872}, {"m": 76, "b": 21.0, "d": 1, "v": 0.767}, {"m": 79, "b": 22.0, "d": 2, "v": 0.738}, {"m": 77, "b": 24.0, "d": 1, "v": 0.753}, {"m": 81, "b": 25.0, "d": 1, "v": 0.638}, {"m": 79, "b": 26.0, "d": 1, "v": 0.602}, {"m": 77, "b": 27.0, "d": 1, "v": 0.567}, {"m": 76, "b": 28.0, "d": 1, "v": 0.614}, {"m": 74, "b": 29.0, "d": 1, "v": 0.504}, {"m": 72, "b": 30.0, "d": 4, "v": 0.48}], "written": [{"m": 69, "b": 0.0, "d": 0.5, "ferm": false}, {"m": 69, "b": 0.5, "d": 0.5, "ferm": false}, {"m": 72, "b": 1.0, "d": 1, "ferm": false}, {"m": 76, "b": 2.0, "d": 1, "ferm": false}, {"m": 76, "b": 3.0, "d": 1, "ferm": false}, {"m": 74, "b": 4.0, "d": 1, "ferm": false}, {"m": 72, "b": 5.0, "d": 0.5, "ferm": false}, {"m": 74, "b": 5.5, "d": 0.5, "ferm": false}, {"m": 76, "b": 6.0, "d": 2, "ferm": false}, {"m": 69, "b": 8.0, "d": 0.5, "ferm": false}, {"m": 69, "b": 8.5, "d": 0.5, "ferm": false}, {"m": 72, "b": 9.0, "d": 1, "ferm": false}, {"m": 76, "b": 10.0, "d": 1, "ferm": false}, {"m": 79, "b": 11.0, "d": 1, "ferm": false}, {"m": 77, "b": 12.0, "d": 1.5, "ferm": false}, {"m": 76, "b": 13.5, "d": 0.5, "ferm": false}, {"m": 74, "b": 14.0, "d": 2, "ferm": false}, {"m": 84, "b": 16.0, "d": 2, "ferm": false}, {"m": 83, "b": 18.0, "d": 1, "ferm": false}, {"m": 81, "b": 19.0, "d": 1, "ferm": false}, {"m": 79, "b": 20.0, "d": 1, "ferm": false}, {"m": 76, "b": 21.0, "d": 1, "ferm": false}, {"m": 79, "b": 22.0, "d": 2, "ferm": false}, {"m": 77, "b": 24.0, "d": 1, "ferm": false}, {"m": 81, "b": 25.0, "d": 1, "ferm": false}, {"m": 79, "b": 26.0, "d": 1, "ferm": false}, {"m": 77, "b": 27.0, "d": 1, "ferm": false}, {"m": 76, "b": 28.0, "d": 1, "ferm": false}, {"m": 74, "b": 29.0, "d": 1, "ferm": false}, {"m": 72, "b": 30.0, "d": 2.0, "ferm": true}], "chords": [{"b0": 0, "b1": 4, "n": "Am"}, {"b0": 4, "b1": 6.0, "n": "Dm"}, {"b0": 6.0, "b1": 8, "n": "C"}, {"b0": 8, "b1": 11, "n": "Am"}, {"b0": 11, "b1": 12, "n": "C"}, {"b0": 12, "b1": 14.0, "n": "F"}, {"b0": 14.0, "b1": 16, "n": "G"}, {"b0": 16, "b1": 18, "n": "C"}, {"b0": 18, "b1": 19, "n": "G"}, {"b0": 19, "b1": 20, "n": "Am"}, {"b0": 20, "b1": 24, "n": "C"}, {"b0": 24, "b1": 26.0, "n": "F"}, {"b0": 26.0, "b1": 28, "n": "G"}, {"b0": 28, "b1": 29, "n": "C"}, {"b0": 29, "b1": 30, "n": "G"}, {"b0": 30, "b1": 32, "n": "C"}], "phrases": [{"b0": 0, "b1": 8, "label": "l'appel"}, {"b0": 8, "b1": 16, "label": "l'appel, qui monte plus loin"}, {"b0": 16, "b1": 24, "label": "le refrain s'élève"}, {"b0": 24, "b1": 32, "label": "conclusion en majeur"}], "bars": 8, "key": "Am", "jianpu_do": 0, "abc": "X:1\nM:4/4\nL:1/8\nQ:1/4=92\nK:Am\nAA c2 e2 e2| d2 cd e4| AA c2 e2 g2| f3e d4| \nc'4 b2 a2| g2 e2 g4| f2 a2 g2 f2| e2 d2 !fermata!c4 |]\n", "abc2": "X:1\nM:4/4\nL:1/8\nQ:1/4=92\nK:Am\n\"^l'appel\"!mp!\"Am\"AA c2 e2 e2| !mf!\"Dm\"d2 cd \"C\"e4| \"^l'appel, qui monte plus loin\"\"Am\"AA c2 e2 \"C\"g2| !f!\"F\"f3e \"G\"d4| \nw: la la do mi mi ré do ré mi la la do mi sol fa mi ré\n\"^le refrain s'élève\"\"C\"c'4 \"G\"b2 \"Am\"a2| \"C\"g2 e2 g4| \"^conclusion en majeur\"!mf!\"F\"f2 a2 \"G\"g2 f2| !mp!\"C\"e2 \"G\"d2 \"C\"!fermata!c4 |]\nw: do si la sol mi sol fa la sol fa mi ré do\n", "voices": [{"role": "mélodie", "inst": "chœur", "rough": 0.72, "att": 0.4, "tau": 20.0, "cr": 2.34}, {"role": "basse", "inst": "orgue", "notes": [{"m": 33, "b": 0.0, "d": 4.0, "v": 0.35}, {"m": 38, "b": 4.0, "d": 2.0, "v": 0.35}, {"m": 36, "b": 6.0, "d": 2.0, "v": 0.35}, {"m": 33, "b": 8.0, "d": 3.0, "v": 0.35}, {"m": 36, "b": 11.0, "d": 1.0, "v": 0.35}, {"m": 29, "b": 12.0, "d": 2.0, "v": 0.35}, {"m": 31, "b": 14.0, "d": 2.0, "v": 0.35}, {"m": 36, "b": 16.0, "d": 2.0, "v": 0.35}, {"m": 31, "b": 18.0, "d": 1.0, "v": 0.35}, {"m": 33, "b": 19.0, "d": 1.0, "v": 0.35}, {"m": 36, "b": 20.0, "d": 4.0, "v": 0.35}, {"m": 29, "b": 24.0, "d": 2.0, "v": 0.35}, {"m": 31, "b": 26.0, "d": 2.0, "v": 0.35}, {"m": 36, "b": 28.0, "d": 1.0, "v": 0.35}, {"m": 31, "b": 29.0, "d": 1.0, "v": 0.35}, {"m": 36, "b": 30.0, "d": 5.833333333333334, "v": 0.35}], "rough": 1.0, "att": 0.054, "tau": 20.0, "cr": 3.23}]}, {"id": "D", "title": "La fanfare sombre", "bpm": 76, "meter": 4, "lead": 0.5, "dur": 28.76, "audio": "audio/D.mp3", "notes": [{"m": 69, "b": 0.0, "d": 0.75, "v": 0.555}, {"m": 69, "b": 0.75, "d": 0.25, "v": 0.49}, {"m": 69, "b": 1.0, "d": 1, "v": 0.496}, {"m": 67, "b": 2.0, "d": 0.75, "v": 0.527}, {"m": 65, "b": 2.75, "d": 0.25, "v": 0.553}, {"m": 64, "b": 3.0, "d": 1, "v": 0.562}, {"m": 65, "b": 4.0, "d": 1.5, "v": 0.679}, {"m": 64, "b": 5.5, "d": 0.5, "v": 0.655}, {"m": 62, "b": 6.0, "d": 1, "v": 0.673}, {"m": 64, "b": 7.0, "d": 1, "v": 0.709}, {"m": 69, "b": 8.0, "d": 0.75, "v": 0.822}, {"m": 69, "b": 8.75, "d": 0.25, "v": 0.765}, {"m": 69, "b": 9.0, "d": 1, "v": 0.772}, {"m": 72, "b": 10.0, "d": 0.75, "v": 0.798}, {"m": 71, "b": 10.75, "d": 0.25, "v": 0.814}, {"m": 69, "b": 11.0, "d": 1, "v": 0.819}, {"m": 71, "b": 12.0, "d": 2, "v": 0.915}, {"m": 68, "b": 14.0, "d": 2, "v": 0.85}, {"m": 72, "b": 16.0, "d": 0.75, "v": 0.921}, {"m": 72, "b": 16.75, "d": 0.25, "v": 0.832}, {"m": 72, "b": 17.0, "d": 1, "v": 0.829}, {"m": 74, "b": 18.0, "d": 0.75, "v": 0.91}, {"m": 72, "b": 18.75, "d": 0.25, "v": 0.793}, {"m": 71, "b": 19.0, "d": 1, "v": 0.787}, {"m": 69, "b": 20.0, "d": 1.5, "v": 0.84}, {"m": 67, "b": 21.5, "d": 0.5, "v": 0.712}, {"m": 65, "b": 22.0, "d": 1, "v": 0.694}, {"m": 64, "b": 23.0, "d": 1, "v": 0.658}, {"m": 62, "b": 24.0, "d": 0.75, "v": 0.7}, {"m": 64, "b": 24.75, "d": 0.25, "v": 0.592}, {"m": 65, "b": 25.0, "d": 1, "v": 0.583}, {"m": 68, "b": 26.0, "d": 1, "v": 0.546}, {"m": 71, "b": 27.0, "d": 1, "v": 0.513}, {"m": 69, "b": 28.0, "d": 4, "v": 0.55}], "written": [{"m": 69, "b": 0.0, "d": 0.75, "ferm": false}, {"m": 69, "b": 0.75, "d": 0.25, "ferm": false}, {"m": 69, "b": 1.0, "d": 1, "ferm": false}, {"m": 67, "b": 2.0, "d": 0.75, "ferm": false}, {"m": 65, "b": 2.75, "d": 0.25, "ferm": false}, {"m": 64, "b": 3.0, "d": 1, "ferm": false}, {"m": 65, "b": 4.0, "d": 1.5, "ferm": false}, {"m": 64, "b": 5.5, "d": 0.5, "ferm": false}, {"m": 62, "b": 6.0, "d": 1, "ferm": false}, {"m": 64, "b": 7.0, "d": 1, "ferm": false}, {"m": 69, "b": 8.0, "d": 0.75, "ferm": false}, {"m": 69, "b": 8.75, "d": 0.25, "ferm": false}, {"m": 69, "b": 9.0, "d": 1, "ferm": false}, {"m": 72, "b": 10.0, "d": 0.75, "ferm": false}, {"m": 71, "b": 10.75, "d": 0.25, "ferm": false}, {"m": 69, "b": 11.0, "d": 1, "ferm": false}, {"m": 71, "b": 12.0, "d": 2, "ferm": false}, {"m": 68, "b": 14.0, "d": 2, "ferm": false}, {"m": 72, "b": 16.0, "d": 0.75, "ferm": false}, {"m": 72, "b": 16.75, "d": 0.25, "ferm": false}, {"m": 72, "b": 17.0, "d": 1, "ferm": false}, {"m": 74, "b": 18.0, "d": 0.75, "ferm": false}, {"m": 72, "b": 18.75, "d": 0.25, "ferm": false}, {"m": 71, "b": 19.0, "d": 1, "ferm": false}, {"m": 69, "b": 20.0, "d": 1.5, "ferm": false}, {"m": 67, "b": 21.5, "d": 0.5, "ferm": false}, {"m": 65, "b": 22.0, "d": 1, "ferm": false}, {"m": 64, "b": 23.0, "d": 1, "ferm": false}, {"m": 62, "b": 24.0, "d": 0.75, "ferm": false}, {"m": 64, "b": 24.75, "d": 0.25, "ferm": false}, {"m": 65, "b": 25.0, "d": 1, "ferm": false}, {"m": 68, "b": 26.0, "d": 1, "ferm": false}, {"m": 71, "b": 27.0, "d": 1, "ferm": false}, {"m": 69, "b": 28.0, "d": 4.0, "ferm": true}], "chords": [{"b0": 0, "b1": 4, "n": "Am"}, {"b0": 4, "b1": 7, "n": "Dm"}, {"b0": 7, "b1": 8, "n": "E"}, {"b0": 8, "b1": 10.0, "n": "Am"}, {"b0": 10.0, "b1": 12, "n": "F"}, {"b0": 12, "b1": 16, "n": "E"}, {"b0": 16, "b1": 18.0, "n": "C"}, {"b0": 18.0, "b1": 20, "n": "G"}, {"b0": 20, "b1": 23, "n": "F"}, {"b0": 23, "b1": 24, "n": "E"}, {"b0": 24, "b1": 26.0, "n": "Dm"}, {"b0": 26.0, "b1": 28, "n": "E"}, {"b0": 28, "b1": 32, "n": "Am"}], "phrases": [{"b0": 0, "b1": 8, "label": "la fanfare"}, {"b0": 8, "b1": 16, "label": "la fanfare et sa tension (sol♯)"}, {"b0": 16, "b1": 24, "label": "élan vers l'aigu"}, {"b0": 24, "b1": 32, "label": "seconde orientale, retour à la"}], "bars": 8, "key": "Am", "jianpu_do": 0, "abc": "X:1\nM:4/4\nL:1/8\nQ:1/4=76\nK:Am\nA3/2A/2 A2 G3/2F/2 E2| F3E D2 E2| A3/2A/2 A2 c3/2B/2 A2| B4 ^G4| \nc3/2c/2 c2 d3/2c/2 B2| A3G F2 E2| D3/2E/2 F2 ^G2 B2| !fermata!A8 |]\n", "abc2": "X:1\nM:4/4\nL:1/8\nQ:1/4=76\nK:Am\n\"^la fanfare\"!mp!\"Am\"A3/2A/2 A2 G3/2F/2 E2| !mf!\"Dm\"F3E D2 \"E\"E2| \"^la fanfare et sa tension (sol♯)\"!f!\"Am\"A3/2A/2 A2 \"F\"c3/2B/2 A2| \"E\"B4 ^G4| \nw: la la la sol fa mi fa mi ré mi la la la do si la si sol♯\n\"^élan vers l'aigu\"\"C\"c3/2c/2 c2 \"G\"d3/2c/2 B2| \"F\"A3G F2 \"E\"E2| \"^seconde orientale, retour à la\"!mf!\"Dm\"D3/2E/2 F2 \"E\"^G2 B2| !mp!\"Am\"!fermata!A8 |]\nw: do do do ré do si la sol fa mi ré mi fa sol♯ si la\n", "voices": [{"role": "mélodie", "inst": "cor", "rough": 0.47, "att": 0.091, "tau": 20.0, "cr": 1.77}, {"role": "basse", "inst": "violoncelle", "notes": [{"m": 45, "b": 0.0, "d": 4.0, "v": 0.35}, {"m": 50, "b": 4.0, "d": 3.0, "v": 0.35}, {"m": 40, "b": 7.0, "d": 1.0, "v": 0.35}, {"m": 45, "b": 8.0, "d": 2.0, "v": 0.35}, {"m": 41, "b": 10.0, "d": 2.0, "v": 0.35}, {"m": 40, "b": 12.0, "d": 4.0, "v": 0.35}, {"m": 48, "b": 16.0, "d": 2.0, "v": 0.35}, {"m": 43, "b": 18.0, "d": 2.0, "v": 0.35}, {"m": 41, "b": 20.0, "d": 3.0, "v": 0.35}, {"m": 40, "b": 23.0, "d": 1.0, "v": 0.35}, {"m": 50, "b": 24.0, "d": 2.0, "v": 0.35}, {"m": 40, "b": 26.0, "d": 2.0, "v": 0.35}, {"m": 45, "b": 28.0, "d": 7.166666666666666, "v": 0.35}], "rough": 0.0, "att": 0.016, "tau": 20.0, "cr": 1.04}]}];
+const INFO = {A:"Au piano. Mode de la dorien, 84 battements par minute.",B:"Violon, harpe et violoncelle. Valse lente à trois temps.",C:"Chœur et orgue. Part du mineur, finit en majeur.",D:"Cor, cordes et timbales. Rythme pointé, couleur orientale."};
+const NM = ["do","do♯","ré","mi♭","mi","fa","fa♯","sol","sol♯","la","si♭","si"];
+const COL = ["#e0342b","#ea5f25","#f08a1c","#f2a900","#e3bd00","#6cb233","#2f9e5a","#119a95","#2b7bd6","#6a4bd1","#a24bc4","#d6468f"];
+const DARKTXT = new Set([2,3,4,5]);
+const ITV = {1:"seconde",2:"seconde",3:"tierce",4:"tierce",5:"quarte",6:"triton",7:"quinte",8:"sixte",9:"sixte",10:"septième",11:"septième",12:"octave"};
+const FUN = {Am:"t",C:"t",F:"s",Dm:"s",E:"d",G:"d",D:"d",Bm:"d"};
+const FUNC = {t:"light-dark(#dfe5ff,#26304f)",s:"light-dark(#dff2d6,#1f3a26)",d:"light-dark(#ffe6c7,#4a3418)"};
+const CT = {Am:[9,0,4],C:[0,4,7],F:[5,9,0],Dm:[2,5,9],E:[4,8,11],G:[7,11,2],D:[2,6,9],Bm:[11,2,6]};
+const $ = id => document.getElementById(id);
+const pc = m => ((m % 12) + 12) % 12;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let cur = DATA[0], audio = new Audio(), playing = false, raf = 0, curBeat = -1;
+
+$("legend").insertAdjacentHTML("beforeend", [0,2,4,5,6,7,8,9,11].map(p => `<span><i style="background:${COL[p]}"></i>${NM[p]}</span>`).join(""));
+
+function chordAt(mel, b){ return mel.chords.find(c => b >= c.b0 && b < c.b1) || mel.chords[mel.chords.length-1]; }
+function stepPath(mel, X, Y){
+  let d = "";
+  mel.notes.forEach((n, i) => {
+    const x0 = X(n.b), x1 = X(n.b + n.d), y = Y(n.m);
+    if (i === 0) d += `M${x0},${y}`;
+    else { const p = mel.notes[i-1], xm = X(n.b), yp = Y(p.m), k = Math.min(10, (x1-x0)/3); d += `C${xm},${yp} ${xm},${y} ${xm+k},${y}`; }
+    d += `L${x1},${y}`;
+  });
+  return d;
+}
+
+/* cartes */
+$("cards").innerHTML = DATA.map(m => `<button class="card" type="button" data-id="${m.id}" aria-pressed="false"><b>${m.id}. ${esc(m.title)}</b><small>${esc(INFO[m.id])}</small><svg viewBox="0 0 300 96" preserveAspectRatio="none" aria-hidden="true"></svg></button>`).join("");
+document.querySelectorAll(".card").forEach(c => {
+  const m = DATA.find(x => x.id === c.dataset.id), s = c.querySelector("svg");
+  const tot = m.notes.at(-1).b + m.notes.at(-1).d, lo = Math.min(...m.notes.map(n => n.m)) - 2, hi = Math.max(...m.notes.map(n => n.m)) + 2;
+  const X = b => 4 + b / tot * 292, Y = p => 90 - (p - lo) / (hi - lo) * 84;
+  const d = stepPath(m, X, Y);
+  s.innerHTML = `<path d="${d} L296,96 L4,96 Z" fill="${COL[9]}" opacity=".14"/><path d="${d}" fill="none" stroke="${COL[9]}" stroke-width="2.5"/>` + m.notes.map(n => `<rect x="${X(n.b)}" y="${Y(n.m)-2.5}" width="${Math.max(2, X(n.b+n.d)-X(n.b)-1.5)}" height="5" rx="2.5" fill="${COL[pc(n.m)]}"/>`).join("");
+  c.addEventListener("click", () => select(m.id, true));
+});
+$("pills").innerHTML = DATA.map(m => `<button class="pill" type="button" data-id="${m.id}" aria-pressed="false" aria-label="Mélodie ${m.id}">${m.id}</button>`).join("");
+document.querySelectorAll(".pill").forEach(p => p.addEventListener("click", () => select(p.dataset.id, false)));
+
+/* 1 et 2 : partitions */
+function drawAbc(){
+  if (!window.ABCJS) { $("abc1").textContent = "La bibliothèque de partition n'a pas pu se charger."; return; }
+  const W = $("abc1").clientWidth || 600;
+  const per = W < 520 ? 2 : 4;
+  const opt = {staffwidth: Math.max(260, W - 10), paddingleft: 0, paddingright: 0, add_classes: true, scale: W < 520 ? 0.85 : 1,
+    wrap: {minSpacing: 1.6, maxSpacing: 2.8, preferredMeasuresPerLine: per}};
+  ABCJS.renderAbc("abc1", cur.abc, opt);
+  ABCJS.renderAbc("abc2", cur.abc2, opt);
+  $("abc2").querySelectorAll(".abcjs-note").forEach((el, i) => {
+    const n = cur.written[i]; if (!n) return;
+    el.querySelectorAll("path").forEach(p => { p.setAttribute("fill", COL[pc(n.m)]); p.setAttribute("stroke", COL[pc(n.m)]); });
+  });
+}
+
+/* 3 : notation chiffrée */
+const DEG = {0:["1",""],1:["1","♯"],2:["2",""],3:["2","♯"],4:["3",""],5:["4",""],6:["4","♯"],7:["5",""],8:["5","♯"],9:["6",""],10:["6","♯"],11:["7",""]};
+function drawJp(){
+  const doPc = cur.jianpu_do, ms = cur.written;
+  let best = 0, bestCost = 1e9;
+  for (let base = doPc + 36; base <= doPc + 84; base += 12) {
+    const cost = ms.filter(n => n.m < base || n.m >= base + 12).length;
+    if (cost < bestCost) { bestCost = cost; best = base; }
+  }
+  const cell = (n, dur) => {
+    const [num, sh] = DEG[pc(n.m - doPc)], oct = Math.floor((n.m - best) / 12);
+    const u = dur === 0.5 || dur === 0.75 ? "u1" : dur === 0.25 ? "u2" : "";
+    const up = (n.ferm ? "⌒" : "") + (oct > 0 ? "•".repeat(oct) : ""), dn = oct < 0 ? "•".repeat(-oct) : "";
+    return `<div class="c" data-b="${n.b}"><span class="d">${up}</span><span class="n ${u}">${sh ? `<span class="sh">${sh}</span>` : ""}${num}</span><span class="d">${dn}</span><span class="nm">${NM[pc(n.m)]}</span></div>`;
+  };
+  const dash = `<div class="c"><span class="d"></span><span class="n">–</span><span class="d"></span><span class="nm">&nbsp;</span></div>`;
+  const dot = `<div class="c" style="width:12px"><span class="d"></span><span class="n" style="min-width:8px">·</span></div>`;
+  const keyName = NM[doPc];
+  let html = `<div class="head">1 = ${keyName} (do de la tonalité) · mesure à ${cur.meter} temps</div>`;
+  for (let bar = 0; bar < cur.bars; bar++) {
+    const notes = ms.filter(n => n.b >= bar * cur.meter && n.b < (bar + 1) * cur.meter);
+    let inner = "";
+    notes.forEach(n => {
+      const d = n.d;
+      inner += cell(n, d);
+      if (d === 0.75 || d === 1.5) inner += dot;
+      const extra = d >= 2 ? Math.round(d) - 1 : 0;
+      for (let k = 0; k < extra; k++) inner += dash;
+    });
+    html += `<div class="ms${bar === cur.bars - 1 ? " end" : ""}">${inner}</div>`;
+  }
+  $("jp").innerHTML = html;
+}
+
+/* 4 : ligne colorée, deux voix, timbre dans la forme */
+function rnd(seed){ let s = Math.floor(seed) % 2147483647; if (s <= 0) s += 2147483646; return () => (s = s * 16807 % 2147483647) / 2147483647; }
+function shapePath(x0, x1, yc, hh, vc, bw, seed){
+  const spb = 60 / cur.bpm, w = Math.max(4, x1 - x0), n = Math.max(3, Math.ceil(w / 3));
+  const r = rnd(seed * 7919 + 17), cap = Math.min(hh, w / 2), amp = vc.rough * Math.max(2.4, hh * 0.6);
+  const top = [], bot = [];
+  for (let k = 0; k <= n; k++) {
+    const x = x0 + w * k / n, t = (x - x0) / bw * spb;
+    let env = Math.min(1, 0.3 + 0.7 * t / Math.max(vc.att, 0.001));
+    env *= Math.max(0.22, Math.exp(-t / vc.tau));
+    const u0 = Math.min(1, (x - x0) / cap), u1 = Math.min(1, (x1 - x) / cap);
+    const c = Math.min(Math.sqrt(Math.max(0, 1 - (1 - u0) ** 2)), Math.sqrt(Math.max(0, 1 - (1 - u1) ** 2)));
+    const h = hh * env * Math.max(c, 0.04);
+    const j = (k % 2 ? 1 : -0.4) * amp * (0.5 + 0.5 * r()) * Math.min(1, c * 1.6);
+    top.push([x, yc - h - j]); bot.push([x, yc + h + j * (0.5 + 0.5 * r())]);
+  }
+  return "M" + top.concat(bot.reverse()).map(p => p[0].toFixed(1) + "," + p[1].toFixed(1)).join("L") + "Z";
+}
+function words(vc){
+  const bord = vc.rough < 0.2 ? "bord lisse" : vc.rough < 0.6 ? "bord grainé" : "bord dentelé";
+  const vie = vc.tau < 3 ? "s'éteint vite" : "tenu";
+  const att = vc.att > 0.2 ? "attaque douce" : "attaque nette";
+  return `${bord}, ${att}, ${vie}`;
+}
+let rollRows = [];
+function drawRoll(){
+  const box = $("roll"), W = box.clientWidth || 700, per = W < 640 ? 2 : 4, nRows = Math.ceil(cur.bars / per);
+  const V1 = cur.voices[0], V2 = cur.voices[1], n2 = V2.notes;
+  const lo = Math.min(...cur.notes.map(n => n.m)) - 2, hi = Math.max(...cur.notes.map(n => n.m)) + 2;
+  const lo2 = Math.min(...n2.map(n => n.m)) - 1, hi2 = Math.max(...n2.map(n => n.m)) + 1;
+  const semi = W < 520 ? 15 : 16, semi2 = W < 520 ? 8 : 9, L = 44, R = 10, top = 34;
+  const gridH = (hi - lo) * semi, top2 = top + gridH + 34, grid2H = (hi2 - lo2) * semi2, chordY = top2 + grid2H + 22, chordH = 30, H = chordY + chordH + 8;
+  const total = Math.max(cur.notes.at(-1).b + cur.notes.at(-1).d, n2.at(-1).b + n2.at(-1).d);
+  const scale = new Set(cur.notes.map(n => pc(n.m)));
+  const used2 = [...new Set(n2.map(n => n.m))].sort((a, b) => b - a);
+  rollRows = [];
+  let html = "";
+  for (let r = 0; r < nRows; r++) {
+    const b0 = r * per * cur.meter, last = r === nRows - 1, bEnd = (r + 1) * per * cur.meter, b1 = last ? Math.max(total, bEnd) : bEnd;
+    const bw = (W - L - R) / (b1 - b0);
+    const X = b => L + (b - b0) * bw, Y = m => top + (hi - m) * semi, Y2 = m => top2 + (hi2 - m) * semi2;
+    let g = "";
+    for (let m = lo; m <= hi; m++) {
+      if (pc(m) === 9) g += `<rect x="${L}" y="${Y(m)-semi/2}" width="${W-L-R}" height="${semi}" fill="var(--home)"/>`;
+      if (scale.has(pc(m))) g += `<line x1="${L}" x2="${W-R}" y1="${Y(m)}" y2="${Y(m)}" stroke="var(--rule)"/><text x="${L-6}" y="${Y(m)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${NM[pc(m)]}</text>`;
+    }
+    let lastLab = 1e9;
+    for (const m of used2) {
+      g += `<line x1="${L}" x2="${W-R}" y1="${Y2(m)}" y2="${Y2(m)}" stroke="var(--rule)"/>`;
+      if ((lastLab - m) * semi2 >= 14) { g += `<text x="${L-6}" y="${Y2(m)+4}" text-anchor="end" font-size="13" fill="var(--mute)">${NM[pc(m)]}</text>`; lastLab = m; }
+    }
+    g += `<text x="${W-R}" y="${top2-12}" text-anchor="end" font-size="13" font-weight="600" fill="var(--mute)">${esc(V2.role)} : ${esc(V2.inst)}</text>`;
+    for (let b = b0; b <= Math.min(b1, bEnd); b++) {
+      const isBar = b % cur.meter === 0;
+      g += `<line x1="${X(b)}" x2="${X(b)}" y1="${top-4}" y2="${top2+grid2H+4}" stroke="${isBar ? "var(--mute)" : "var(--rule)"}" stroke-width="${isBar ? 1.2 : 1}" opacity="${isBar ? 1 : .7}"/>`;
+      if (isBar && b < bEnd && b < cur.bars * cur.meter) g += `<text x="${X(b)+4}" y="${top+gridH+16}" font-size="13" fill="var(--mute)">${b / cur.meter + 1}</text>`;
+    }
+    cur.phrases.filter(p => p.b0 >= b0 && p.b0 < b1).forEach(p => {
+      const x0 = X(p.b0) + 3, x1 = X(Math.min(p.b1, b1)) - 3;
+      g += `<path d="M${x0},${top-10} V${top-16} H${x1} V${top-10}" fill="none" stroke="var(--ink)" stroke-width="1.2"/>`;
+      g += `<text x="${x0}" y="${top-21}" font-size="13" font-weight="600" fill="var(--ink)">${esc(p.label.length * 7 > x1 - x0 ? p.label.split(/[,:]/)[0] : p.label)}</text>`;
+    });
+    cur.chords.filter(c => c.b0 >= b0 && c.b0 < b1).forEach(c => {
+      const x0 = X(c.b0) + 1, x1 = X(Math.min(c.b1, b1)) - 1;
+      g += `<rect x="${x0}" y="${chordY}" width="${x1-x0}" height="${chordH}" rx="6" fill="${FUNC[FUN[c.n]]}"/><text x="${(x0+x1)/2}" y="${chordY+20}" text-anchor="middle" font-size="14" font-weight="600" fill="var(--ink)" style="stroke:none">${esc(c.n)}</text>`;
+    });
+    const ns = cur.notes.map((n, i) => [n, i]).filter(([n]) => n.b >= b0 && n.b < b1);
+    ns.forEach(([n, i]) => {
+      const nx = cur.notes[i + 1];
+      if (nx && nx.b < b1) {
+        const iv = nx.m - n.m, a = Math.abs(iv);
+        g += `<line x1="${X(n.b+n.d)-2}" y1="${Y(n.m)}" x2="${X(nx.b)+2}" y2="${Y(nx.m)}" stroke="var(--mute)" stroke-width="1.2"/>`;
+        if (a >= 3) g += `<text x="${X(nx.b)+4}" y="${Math.min(Y(n.m), Y(nx.m)) - 11}" font-size="13" fill="var(--ink)">${ITV[Math.min(a,12)]} ${iv > 0 ? "↑" : "↓"}</text>`;
+      }
+    });
+    n2.forEach((n, i) => {
+      if (n.b < b0 || n.b >= b1) return;
+      const x0 = X(n.b) + 1, x1 = X(Math.min(n.b + n.d, b1)) - 1.5;
+      g += `<path class="rn2" data-i="${i}" d="${shapePath(x0, x1, Y2(n.m), 2.5 + 4 * n.v, V2, bw, i + 999)}" fill="${COL[pc(n.m)]}" opacity=".9"/>`;
+    });
+    ns.forEach(([n, i]) => {
+      const x0 = X(n.b) + 1.5, x1 = X(Math.min(n.b + n.d, b1)) - 1.5, w = x1 - x0, hh = 3.5 + 5.5 * n.v, p = pc(n.m);
+      g += `<path class="rn" data-i="${i}" d="${shapePath(x0, x1, Y(n.m), hh, V1, bw, i + 1)}" fill="${COL[p]}"/>`;
+      if (w > 30) {
+        const fade = V1.tau < 3, tx = fade ? x0 + 5 : x0 + w / 2;
+        g += `<text x="${tx}" y="${Y(n.m)+4.5}" text-anchor="${fade ? "start" : "middle"}" font-size="13" font-weight="600" fill="${DARKTXT.has(p) ? "#1a1a1a" : "#fff"}" style="stroke:none">${NM[p]}</text>`;
+      }
+    });
+    g += `<line class="ph" x1="-10" x2="-10" y1="${top-6}" y2="${top2+grid2H+6}" stroke="var(--ink)" stroke-width="2"/>`;
+    html += `<svg viewBox="0 0 ${W} ${H}" height="${H}" data-r="${r}">${g}</svg>`;
+    rollRows.push({b0, b1, X});
+  }
+  box.innerHTML = html;
+  const spec = vc => { const bw = 38, X = b => 4 + b * bw; return `<svg width="96" height="30" viewBox="0 0 96 30" aria-hidden="true"><path d="${shapePath(X(0), X(2.3), 15, 9, vc, bw, 7)}" fill="var(--ink)" opacity=".85"/></svg>`; };
+  $("rollkey").innerHTML = cur.voices.map(vc => `<div class="spec">${spec(vc)}<span><b>${esc(vc.role)} : ${esc(vc.inst)}</b><br>${words(vc)}</span></div>`).join("");
+}
+
+/* 5 : relief et empreinte rythmique */
+let reliefX = null;
+function drawRelief(){
+  const box = $("relief"), W = box.clientWidth || 700, H = W < 520 ? 250 : 300, L = 10, R = 10, top = 46, base = H - 74;
+  const total = cur.notes.at(-1).b + cur.notes.at(-1).d;
+  const lo = Math.min(...cur.notes.map(n => n.m)) - 3, hi = Math.max(...cur.notes.map(n => n.m)) + 1;
+  const X = b => L + b / total * (W - L - R), Y = m => base - (m - lo) / (hi - lo) * (base - top);
+  reliefX = X;
+  let g = `<defs><linearGradient id="gc" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--calm)" stop-opacity=".85"/><stop offset="1" stop-color="var(--calm)" stop-opacity=".15"/></linearGradient><linearGradient id="gt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--tens)" stop-opacity=".95"/><stop offset="1" stop-color="var(--tens)" stop-opacity=".2"/></linearGradient></defs>`;
+  cur.notes.forEach((n, i) => {
+    const ch = chordAt(cur, n.b), calm = (CT[ch.n] || []).includes(pc(n.m));
+    const x0 = X(n.b), x1 = X(n.b + n.d), y = Y(n.m);
+    g += `<rect class="rn" data-i="${i}" x="${x0}" y="${y}" width="${Math.max(1, x1 - x0 - 1)}" height="${base - y}" fill="url(#${calm ? "gc" : "gt"})"/>`;
+  });
+  g += `<path d="${stepPath(cur, X, Y)}" fill="none" stroke="var(--ink)" stroke-width="2"/>`;
+  const mn = Math.min(...cur.notes.map(n => n.m)), la = mn + ((9 - pc(mn)) + 12) % 12;
+  g += `<line x1="${L}" x2="${W-R}" y1="${Y(la)}" y2="${Y(la)}" stroke="${COL[9]}" stroke-width="1.5" stroke-dasharray="5 4"/>`;
+  const top1 = cur.notes.reduce((a, n) => n.m > a.m ? n : a, cur.notes[0]);
+  const tx = Math.min(W - 80, Math.max(40, X(top1.b + top1.d / 2)));
+  g += `<text x="${tx}" y="${Y(top1.m) - 10}" text-anchor="middle" font-size="13" font-weight="600" fill="var(--ink)">sommet : ${NM[pc(top1.m)]}</text>`;
+  cur.phrases.forEach(p => { const x0 = X(p.b0) + 2, x1 = X(Math.min(p.b1, total)) - 2; g += `<path d="M${x0},20 V14 H${x1} V20" fill="none" stroke="var(--mute)"/>`; });
+  const rb = base + 22;
+  g += `<text x="${L}" y="${rb - 6}" font-size="13" fill="var(--mute)">empreinte rythmique</text>`;
+  cur.notes.forEach((n, i) => { const x0 = X(n.b) + 1, w = Math.max(3, X(n.b + n.d) - X(n.b) - 3), h = 10 + 22 * n.v; g += `<rect class="rn" data-i="${i}" x="${x0}" y="${rb + (34 - h) / 2 + 4}" width="${w}" height="${h}" rx="${Math.min(h, w) / 2}" fill="var(--ink)" opacity=".8"/>`; });
+  g += `<line class="ph" x1="-10" x2="-10" y1="10" y2="${H-4}" stroke="var(--ink)" stroke-width="2"/>`;
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}">${g}</svg><div class="legend" style="margin-top:8px"><span><i style="background:var(--calm)"></i>repos sur l'accord</span><span><i style="background:var(--tens)"></i>tension, appelle la suite</span><span><i style="background:${COL[9]};height:3px;border-radius:0"></i>la, la note « maison »</span></div>`;
+}
+
+/* 6 : constellation */
+function drawConst(){
+  const box = $("const"), S = Math.min(box.clientWidth || 380, 460), c = S / 2;
+  const lo = Math.min(...cur.notes.map(n => n.m)), hi = Math.max(...cur.notes.map(n => n.m));
+  const ang = m => ((pc(m) - 9 + 12) % 12) / 12 * Math.PI * 2 - Math.PI / 2;
+  const rad = m => S * 0.14 + (m - lo) / Math.max(1, hi - lo) * S * 0.28;
+  const P = m => [c + Math.cos(ang(m)) * rad(m), c + Math.sin(ang(m)) * rad(m)];
+  const scale = new Set(cur.notes.map(n => pc(n.m)));
+  let g = `<circle cx="${c}" cy="${c}" r="${S*0.42}" fill="none" stroke="var(--rule)"/><circle cx="${c}" cy="${c}" r="${S*0.14}" fill="none" stroke="var(--rule)"/>`;
+  for (let k = 0; k < 12; k++) {
+    const p = (k + 9) % 12, a = k / 12 * Math.PI * 2 - Math.PI / 2, on = scale.has(p);
+    g += `<line x1="${c + Math.cos(a) * S * 0.14}" y1="${c + Math.sin(a) * S * 0.14}" x2="${c + Math.cos(a) * S * 0.42}" y2="${c + Math.sin(a) * S * 0.42}" stroke="var(--rule)"/>`;
+    if (on) g += `<text x="${c + Math.cos(a) * S * 0.47}" y="${c + Math.sin(a) * S * 0.47 + 5}" text-anchor="middle" font-size="14" font-weight="600" fill="${COL[p]}">${NM[p]}</text>`;
+  }
+  const N = cur.notes.length;
+  for (let i = 0; i < N - 1; i++) {
+    const [x0, y0] = P(cur.notes[i].m), [x1, y1] = P(cur.notes[i + 1].m);
+    g += `<line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="var(--ink)" stroke-width="2" stroke-linecap="round" opacity="${0.15 + 0.8 * i / N}"/>`;
+  }
+  cur.notes.forEach((n, i) => { const [x, y] = P(n.m); g += `<circle class="rn" data-i="${i}" cx="${x}" cy="${y}" r="${3 + 3.2 * Math.sqrt(n.d)}" fill="${COL[pc(n.m)]}"/>`; });
+  const [sx, sy] = P(cur.notes[0].m);
+  g += `<text x="${sx + 12}" y="${sy + 18}" font-size="13" fill="var(--mute)">départ</text>`;
+  box.innerHTML = `<svg viewBox="0 0 ${S} ${S}" style="max-width:${S}px;margin:0 auto" height="${S}">${g}</svg>`;
+}
+
+function drawAll(){ drawAbc(); drawJp(); drawRoll(); drawRelief(); drawConst(); curBeat = -2; tick(true); }
+
+function select(id, fromCard){
+  const m = DATA.find(x => x.id === id); if (!m) return;
+  const was = cur && cur.id === id;
+  cur = m;
+  document.querySelectorAll(".card,.pill").forEach(e => e.setAttribute("aria-pressed", String(e.dataset.id === id)));
+  if (!was || !audio.src) { stop(); audio = new Audio(m.audio); audio.preload = "auto"; audio.addEventListener("ended", stop); }
+  if (location.hash !== "#melodie-" + id.toLowerCase()) history.replaceState(null, "", "#melodie-" + id.toLowerCase());
+  drawAll();
+  if (fromCard) { if (!playing) start(); }
+}
+function start(){ audio.play().then(() => { playing = true; setBtn(); loop(); }).catch(() => { $("now").textContent = "Lecture refusée par le navigateur"; }); }
+function stop(){ playing = false; try { audio.pause(); } catch (e) {} cancelAnimationFrame(raf); setBtn(); }
+function setBtn(){ $("plabel").textContent = playing ? "Pause" : "Écouter"; $("picon").innerHTML = playing ? '<rect x="2" y="1" width="3.5" height="12" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" fill="currentColor"/>' : '<path d="M2 1 L13 7 L2 13 Z" fill="currentColor"/>'; }
+function loop(){ tick(false); if (playing) raf = requestAnimationFrame(loop); }
+function tick(force){
+  const t = audio.currentTime || 0, beat = (t - cur.lead) * cur.bpm / 60;
+  $("progf").style.width = Math.min(100, t / cur.dur * 100) + "%";
+  $("now").textContent = `${cur.id}. ${cur.title} · ${t.toFixed(1).replace(".", ",")} s`;
+  let idx = cur.notes.findIndex(n => beat >= n.b && beat < n.b + n.d);
+  if (!playing && t === 0) idx = -1;
+  const key2 = idx * 1000 + cur.voices[1].notes.findIndex(n => beat >= n.b && beat < n.b + n.d);
+  if (key2 !== curBeat || force) {
+    document.querySelectorAll(".note-on").forEach(e => e.classList.remove("note-on"));
+    document.querySelectorAll(".jp .n.on").forEach(e => e.classList.remove("on"));
+    const n2 = cur.voices[1].notes, i2 = n2.findIndex(n => beat >= n.b && beat < n.b + n.d);
+    if (i2 >= 0 && playing) document.querySelectorAll(`.rn2[data-i="${i2}"]`).forEach(e => e.classList.add("note-on"));
+    if (idx >= 0) {
+      document.querySelectorAll(`.rn[data-i="${idx}"]`).forEach(e => e.classList.add("note-on"));
+      const wb = cur.written[idx]; if (wb) document.querySelectorAll(`.jp .c[data-b="${wb.b}"] .n`).forEach(e => e.classList.add("on"));
+    }
+    curBeat = key2;
+  }
+  const on = t > 0 && beat >= 0;
+  rollRows.forEach((r, k) => {
+    const ln = $("roll").querySelectorAll("svg")[k]?.querySelector(".ph"); if (!ln) return;
+    const x = on && beat >= r.b0 && beat < r.b1 ? r.X(beat) : -10; ln.setAttribute("x1", x); ln.setAttribute("x2", x);
+  });
+  const lr = $("relief").querySelector(".ph");
+  if (lr && reliefX) { const x = on ? reliefX(Math.max(0, beat)) : -10; lr.setAttribute("x1", x); lr.setAttribute("x2", x); }
+}
+
+$("play").addEventListener("click", () => playing ? stop() : start());
+$("prog").addEventListener("click", e => { const r = $("prog").getBoundingClientRect(); audio.currentTime = (e.clientX - r.left) / r.width * cur.dur; tick(true); });
+let rt = 0, lastW = 0;
+const ro = new ResizeObserver(() => { const w = document.body.clientWidth; if (w === lastW) return; lastW = w; clearTimeout(rt); rt = setTimeout(drawAll, 120); });
+ro.observe(document.body);
+const fromHash = () => { const h = location.hash.match(/^#melodie-([a-d])$/); return h ? h[1].toUpperCase() : "A"; };
+window.addEventListener("hashchange", () => select(fromHash(), false));
+select(fromHash(), false);
+}
+</script>
+</body>
+</html>

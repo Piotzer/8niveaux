@@ -272,7 +272,7 @@ function refreshVideo(keepTime){
   $("ov").setAttribute("aria-label", `${u.level} ${level}`);
   if (!STORY[level]) ver = "anim";
   $("vvers").innerHTML = STORY[level] ? pills(["anim", "histoire", "fiche"].map(v => [v, u[v]]), ver, "v") : "";
-  $("vvers").querySelectorAll(".pill").forEach(b => b.addEventListener("click", () => { ver = b.dataset.v; refreshVideo(false); togglePlay(); }));
+  $("vvers").querySelectorAll(".pill").forEach(b => b.addEventListener("click", () => { ver = b.dataset.v; refreshVideo(false); if (useLive() ? !playingLive : vp.paused) togglePlay(); }));
   $("vbox").classList.toggle("wide", ver !== "anim");
   if (useLive()) {
     film.hidden = false; vp.hidden = true; vp.pause();

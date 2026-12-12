@@ -67,12 +67,9 @@ function bed(P,blanket=true){
 // le personnage dans son lit : s = 0 couché, 1 assis
 function bedPerson(P,s,face,shirt='#E76F51'){
   const a=lerp(-80,-6,s);
-  let f='';
-  if(face==='closed') f=`<path d="M-26,-180 q9,8 18,0 M8,-180 q9,8 18,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-  else f=`<circle cx="-17" cy="-180" r="7" fill="${INK}"/><circle cx="17" cy="-180" r="7" fill="${INK}"/>`+
-    (face==='smile'?`<path d="M-14,-152 q14,12 28,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`:`<path d="M-10,-150 h20" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`);
-  P.push(`<g transform="translate(300,700) rotate(${a})"><rect x="-44" y="-132" width="88" height="150" rx="38" fill="${shirt}" stroke="${INK}" stroke-width="6"/>
-    <circle cx="0" cy="-176" r="50" fill="${SKIN}" stroke="${INK}" stroke-width="6"/><path d="M-49,-185 A50,50 0 0 1 49,-185 Q0,-206 -49,-185Z" fill="#3D2B22"/>${f}</g>`);
+  const f=LC.face(0,-176,face==='closed'?'closed':face==='smile'?'smile':'neutral',0);
+  P.push(`<g transform="translate(300,700) rotate(${a})">${LC.torso(shirt,-132,18)}
+    ${LC.head(0,-176,{skin:SKIN})}${f}</g>`);
   const L=lerp(186,292,s), T=lerp(626,664,s);
   P.push(`<path d="M${L},748 L${L},${T+22} Q${L},${T} ${L+30},${T} L520,${T+2} Q575,${T+4} 578,${T+40} L580,748 Z" fill="#457B9D" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>
     <path d="M${L+20},${T+34} L565,${T+36}" stroke="#A8DADC" stroke-width="8" stroke-linecap="round"/>
@@ -95,28 +92,14 @@ const HANDS={down:[[-46,-30],[46,-30]],up:[[-56,-268],[56,-268]],crossed:[[26,-7
   desk:[[-46,-12],[46,-12]],reach:[[-46,-30],[86,-150]],cup:[[-46,-30],[44,-92]],
   juggle:[[-44,-64],[44,-64]],ground:[[-46,-30],[96,24]],wave:[[-46,-30],[62,-238]],knees:[[-58,-8],[58,-8]],
   stick:[[-46,-30],[64,-14]],give:[[-46,-30],[84,-78]],offer:[[-60,-72],[66,-80]]};
-function arm(sx,sy,hx,hy,col){return `<line x1="${sx}" y1="${sy}" x2="${hx}" y2="${hy}" stroke="${INK}" stroke-width="30" stroke-linecap="round"/>
-  <line x1="${sx}" y1="${sy}" x2="${hx}" y2="${hy}" stroke="${col}" stroke-width="19" stroke-linecap="round"/><circle cx="${hx}" cy="${hy}" r="15" fill="${SKIN}" stroke="${INK}" stroke-width="4"/>`;}
-function face(mode,ex=0){
-  const eyes=(r=7,dy=0)=>`<circle cx="${-16+ex}" cy="${-182+dy}" r="${r}" fill="${INK}"/><circle cx="${16+ex}" cy="${-182+dy}" r="${r}" fill="${INK}"/>`;
-  switch(mode){
-    case 'closed': return `<path d="M${-26+ex},-182 q9,8 18,0 M${8+ex},-182 q9,8 18,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M${-10+ex},-150 q10,7 20,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-    case 'smile': return eyes()+`<path d="M${-14+ex},-154 q14,14 28,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-    case 'calm': return eyes(6)+`<path d="M${-11+ex},-151 q11,7 22,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-    case 'talk': return eyes()+`<ellipse cx="${ex}" cy="-150" rx="9" ry="7" fill="${INK}"/>`;
-    case 'startled': return `<circle cx="${-16+ex}" cy="-182" r="10" fill="#fff" stroke="${INK}" stroke-width="4"/><circle cx="${16+ex}" cy="-182" r="10" fill="#fff" stroke="${INK}" stroke-width="4"/>`+eyes(4)+`<ellipse cx="${ex}" cy="-150" rx="9" ry="11" fill="${INK}"/>`;
-    case 'up': return eyes(7,-8)+`<circle cx="${ex}" cy="-150" r="6" fill="${INK}"/>`;
-    case 'proud': return eyes()+`<path d="M${-30+ex},-200 l22,4 M${8+ex},-196 l22,-4" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M${-10+ex},-152 q10,6 20,-4" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-    case 'think': return eyes(7,-4)+`<path d="M${-6+ex},-150 h14" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-    default: return eyes()+`<path d="M${-12+ex},-150 h24" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-  }
-}
+function arm(sx,sy,hx,hy,col){return LC.limb(sx,sy,hx,hy,col)+LC.hand(hx,hy,SKIN);}
+function face(mode,ex=0){ return LC.face(0,-176,mode||'neutral',ex); }
 // x : position, feet : hauteur des pieds ; o : options
 function person(x,feet,o={}){
   const out=OUTFITS[o.level||3], ph=o.phase||0, run=o.walk||0, dir=o.dir||1;
   const hipY=feet-100, swing=Math.sin(ph)*(o.stride||26)*run, bob=-Math.abs(Math.sin(ph))*6*run+(o.bob||0);
   const leg=ang=>{const a=ang*Math.PI/180,fx=x+Math.sin(a)*100,fy=hipY+Math.cos(a)*100;
-    return `<line x1="${x}" y1="${hipY}" x2="${fx}" y2="${fy}" stroke="${INK}" stroke-width="30" stroke-linecap="round"/><line x1="${x}" y1="${hipY}" x2="${fx}" y2="${fy}" stroke="${out.pants}" stroke-width="19" stroke-linecap="round"/><ellipse cx="${fx+8}" cy="${fy+2}" rx="20" ry="10" fill="${INK}"/>`;};
+    return LC.limb(x,hipY,fx,fy,out.pants)+LC.shoe(fx+8,fy+2);};
   const [hl,hr]=HANDS[o.arms||'down'];
   const ex=o.look||0;
   let acc='';
@@ -126,37 +109,21 @@ function person(x,feet,o={}){
   if(out.stars) acc+=[[-20,-100],[18,-80],[-8,-50],[24,-30],[-26,-20]].map(([a,b])=>`<path d="M${a},${b-7} l2,5 5,2 -5,2 -2,5 -2,-5 -5,-2 5,-2z" fill="#FFE08A"/>`).join('');
   if(out.belt) acc+=`<rect x="-44" y="-34" width="88" height="14" fill="${out.belt}"/><rect x="-9" y="-36" width="18" height="18" rx="3" fill="#FFD166" stroke="${INK}" stroke-width="3"/>`;
   if(out.collar) acc+=`<path d="M-20,-130 l20,18 20,-18" fill="none" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>`;
-  const glasses=out.glasses?`<g fill="none" stroke="${INK}" stroke-width="4"><circle cx="${-16+ex}" cy="-182" r="14"/><circle cx="${16+ex}" cy="-182" r="14"/><path d="M${-2+ex},-184 h4"/></g>`:'';
+  const glasses=out.glasses?`<g fill="none" stroke="${INK}" stroke-width="3.5"><circle cx="${-16+ex}" cy="-182" r="14"/><circle cx="${16+ex}" cy="-182" r="14"/><path d="M${-2+ex},-184 h4"/></g>`:'';
   const crown=o.crown?`<g transform="translate(0,-232) scale(${o.crown})"><path d="M-38,10 l-6,-34 20,16 24,-30 24,30 20,-16 -6,34z" fill="#FFD166" stroke="${INK}" stroke-width="4" stroke-linejoin="round"/>${label(0,4,'JE SAIS',13,INK,800)}</g>`:'';
-  const legs=o.legs===false?'':(o.lotus?`<ellipse cx="${x}" cy="${hipY+6}" rx="78" ry="24" fill="${out.pants}" stroke="${INK}" stroke-width="6"/>`:leg(-swing)+leg(swing));
+  const legs=o.legs===false?'':(o.lotus?`<ellipse cx="${x}" cy="${hipY+6}" rx="78" ry="24" fill="${out.pants}" stroke="${INK}" stroke-width="4"/>`:leg(-swing)+leg(swing));
   const shadow=o.shadow===false?'':`<ellipse cx="${x}" cy="${feet+12}" rx="62" ry="12" fill="#000" opacity="${o.shadowOp==null?.12:o.shadowOp}"/>`;
   return `<g opacity="${o.op==null?1:o.op}" transform="translate(${x},0) scale(${dir},1) translate(${-x},0)">${shadow}${legs}
     <g transform="translate(${x},${hipY+bob}) rotate(${o.lean||0})">
-      <rect x="-44" y="-132" width="88" height="140" rx="36" fill="${out.shirt}" stroke="${INK}" stroke-width="6"/>${acc}
-      <g transform="rotate(${o.tilt||0},0,-150)"><circle cx="0" cy="-176" r="50" fill="${SKIN}" stroke="${INK}" stroke-width="6"/>
-      <path d="M-49,-185 A50,50 0 0 1 49,-185 Q0,-206 -49,-185Z" fill="#3D2B22"/>${face(o.face,ex)}${glasses}${crown}</g>
+      ${LC.torso(out.shirt)}${acc}${o.badge===false?'':LC.badge(o.level||3,25,-94,.5)}
+      <g transform="rotate(${o.tilt||0},0,-150)"><path d="M-11,-140 h22 v16 h-22z" fill="${SKIN}" stroke="${INK}" stroke-width="3.5"/>${LC.head(0,-176,{skin:SKIN})}${face(o.face,ex)}${glasses}${crown}</g>
       ${o.behind||''}${arm(-30,-110,hl[0],hl[1],out.shirt)}${arm(30,-110,hr[0],hr[1],out.shirt)}${o.front||''}
     </g></g>`;
 }
 
 /* ---------- visiteurs ---------- */
 function visitor(x,feet,body,skin,hairType,look,mood,op,prop='',shrug=0,bob=0,sit=0){
-  const sd=80*sit, hy=feet-235+bob+sd;
-  const hair=hairType===1
-    ? `<circle cx="${x-26}" cy="${hy-32}" r="18" fill="#6B4226"/><circle cx="${x}" cy="${hy-42}" r="20" fill="#6B4226"/><circle cx="${x+26}" cy="${hy-32}" r="18" fill="#6B4226"/>`
-    : `<circle cx="${x+8}" cy="${hy-50}" r="20" fill="#222"/><path d="M${x-44},${hy-6} A44,44 0 0 1 ${x+44},${hy-6} Q${x},${hy-30} ${x-44},${hy-6}Z" fill="#222"/>`;
-  const mouth = mood==='talk' ? `<ellipse cx="${x+look}" cy="${hy+22}" rx="8" ry="6" fill="${INK}"/>`
-    : mood==='worried' ? `<path d="M${x+look-12},${hy+24} q12,-8 24,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`
-    : `<path d="M${x+look-12},${hy+18} Q${x+look},${hy+28} ${x+look+12},${hy+18}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-  const ay=-60*shrug;
-  return `<g opacity="${op}">
-   <ellipse cx="${x}" cy="${feet+6}" rx="58" ry="12" fill="#000" opacity=".12"/>
-   ${sit?`<ellipse cx="${x}" cy="${feet-12}" rx="${60+30*sit}" ry="22" fill="${body}" stroke="${INK}" stroke-width="5"/>`:''}
-   <ellipse cx="${x-50}" cy="${feet-110+ay+sd}" rx="14" ry="38" fill="${body}" stroke="${INK}" stroke-width="5" transform="rotate(${-40*shrug},${x-50},${feet-110+ay+sd})"/>
-   <ellipse cx="${x+50}" cy="${feet-110+ay+sd}" rx="14" ry="38" fill="${body}" stroke="${INK}" stroke-width="5" transform="rotate(${40*shrug},${x+50},${feet-110+ay+sd})"/>
-   <rect x="${x-46}" y="${feet-190+sd}" width="92" height="${190-sd}" rx="42" fill="${body}" stroke="${INK}" stroke-width="5"/>${prop}
-   <circle cx="${x}" cy="${hy}" r="44" fill="${skin}" stroke="${INK}" stroke-width="5"/>${hair}
-   <circle cx="${x+look-15}" cy="${hy-2}" r="6" fill="${INK}"/><circle cx="${x+look+15}" cy="${hy-2}" r="6" fill="${INK}"/>${mouth}</g>`;
+  return LC.visitor(x,feet,{body,skin,hair:hairType,look,mood,op,prop,shrug,bob,sit});
 }
 
 /* ---------- objets ---------- */

@@ -123,27 +123,8 @@ function tvScreen(t,on){
 }
 
 function visitor(x,feet,body,skin,hairType,look,mood,lean,op,prop=''){
-  const hy=feet-235;
-  const hair = hairType===1
-    ? `<circle cx="${x-26}" cy="${hy-32}" r="18" fill="#6B4226"/><circle cx="${x}" cy="${hy-42}" r="20" fill="#6B4226"/><circle cx="${x+26}" cy="${hy-32}" r="18" fill="#6B4226"/>`
-    : `<circle cx="${x+8}" cy="${hy-50}" r="20" fill="#222"/><path d="M${x-44},${hy-6} A44,44 0 0 1 ${x+44},${hy-6} Q${x},${hy-30} ${x-44},${hy-6}Z" fill="#222"/>`;
-  const ex=look;
-  let mouth;
-  if(mood==='surprised') mouth=`<ellipse cx="${x+ex}" cy="${hy+22}" rx="9" ry="12" fill="${INK}"/>
-      <path d="M${x+52},${hy-20} q8,14 0,20 q-8,-6 0,-20Z" fill="#8ECAE6" stroke="${INK}" stroke-width="3"/>`;
-  else if(mood==='sad') mouth=`<path d="M${x+ex-12},${hy+26} Q${x+ex},${hy+16} ${x+ex+12},${hy+26}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-  else mouth=`<path d="M${x+ex-12},${hy+18} Q${x+ex},${hy+28} ${x+ex+12},${hy+18}" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-  const eyeR = mood==='surprised'?8:6;
-  const eyeY = mood==='sad'?hy+2:hy-2;
-  return `<g opacity="${op}" transform="rotate(${lean},${x},${feet})">
-   <ellipse cx="${x}" cy="${feet+6}" rx="58" ry="12" fill="#000" opacity=".12"/>
-   <ellipse cx="${x-50}" cy="${feet-110}" rx="14" ry="38" fill="${body}" stroke="${INK}" stroke-width="5"/>
-   <ellipse cx="${x+50}" cy="${feet-110}" rx="14" ry="38" fill="${body}" stroke="${INK}" stroke-width="5"/>
-   <rect x="${x-46}" y="${feet-190}" width="92" height="190" rx="42" fill="${body}" stroke="${INK}" stroke-width="5"/>
-   ${prop}
-   <circle cx="${x}" cy="${hy}" r="44" fill="${skin}" stroke="${INK}" stroke-width="5"/>${hair}
-   <circle cx="${x+ex-15}" cy="${eyeY}" r="${eyeR}" fill="${INK}"/><circle cx="${x+ex+15}" cy="${eyeY}" r="${eyeR}" fill="${INK}"/>
-   ${mouth}</g>`;
+  const drop=mood==='surprised'?`<path d="M${x+52},${feet-255} q8,14 0,20 q-8,-6 0,-20Z" fill="#8ECAE6" stroke="${INK}" stroke-width="3"/>`:'';
+  return LC.visitor(x,feet,{body,skin,hair:hairType,look,mood,lean,op,prop:prop})+drop;
 }
 
 /* une bulle de parole dont la largeur suit le texte, gardée dans le cadre */
@@ -194,21 +175,14 @@ function frame(t){
   const a=lerp(-80,-6,s), ar=a*Math.PI/180, Hx=300+shake, Hy=700;
   const rot=(px,py)=>[Hx+px*Math.cos(ar)-py*Math.sin(ar), Hy+px*Math.sin(ar)+py*Math.cos(ar)];
   const fx=look; let face='';
-  face += eyesOpen
-    ? `<circle cx="${-17+fx}" cy="-180" r="7" fill="${INK}"/><circle cx="${17+fx}" cy="-180" r="7" fill="${INK}"/>`
-    : `<path d="M${-26+fx},-180 q9,8 18,0 M${8+fx},-180 q9,8 18,0" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-  const brow = rant>0.01 ? 1 : (eyesOpen?0.45:0);
-  if(brow>0) face+=`<g opacity="${clamp(brow+0.2)}"><line x1="${-30+fx}" y1="${-202+8*(1-brow)}" x2="${-8+fx}" y2="-194" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>
-      <line x1="${8+fx}" y1="-194" x2="${30+fx}" y2="${-202+8*(1-brow)}" stroke="${INK}" stroke-width="6" stroke-linecap="round"/></g>`;
-  if(rant>0.01) face+=`<circle cx="0" cy="-175" r="49" fill="#E63946" opacity="${.22*rant}"/><ellipse cx="${fx}" cy="-148" rx="${14*rant+2}" ry="${12*rant+2}" fill="${INK}"/>`;
-  else if(yawn>0.01) face+=`<ellipse cx="${fx}" cy="-148" rx="${6+6*yawn}" ry="${4+12*yawn}" fill="${INK}"/>`;
-  else if(eyesOpen) face+=`<path d="M${-12+fx},-148 Q${fx},-154 ${12+fx},-148" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
-  else face+=`<circle cx="${fx}" cy="-150" r="5" fill="${INK}"/>`;
+  if(rant>0.01) face=`<circle cx="0" cy="-175" r="49" fill="#E63946" opacity="${.22*rant}"/>`+LC.face(0,-176,'open',fx,{brow:1,mw:14*rant+2,mh:12*rant+2});
+  else if(yawn>0.01) face=LC.face(0,-176,'open',fx,{brow:.3,mw:6+6*yawn,mh:4+12*yawn});
+  else if(eyesOpen) face=LC.face(0,-176,'worried',fx,{brow:.45});
+  else face=LC.face(0,-176,'open',fx,{closed:true,mw:4,mh:4});
   P.push(`<g transform="translate(${Hx},${Hy}) rotate(${a})">
-     <rect x="-44" y="-132" width="88" height="150" rx="38" fill="${SHIRT}" stroke="${INK}" stroke-width="6"/>
-     <line x1="0" y1="-120" x2="0" y2="-20" stroke="#F4A261" stroke-width="6" stroke-dasharray="2 16" stroke-linecap="round"/>
-     <circle cx="0" cy="-176" r="50" fill="${SKIN}" stroke="${INK}" stroke-width="6"/>
-     <path d="M-49,-185 A50,50 0 0 1 49,-185 Q0,-206 -49,-185Z" fill="#3D2B22"/>${face}</g>`);
+     ${LC.torso(SHIRT,-132,18)}
+     <line x1="0" y1="-120" x2="0" y2="-20" stroke="#F4A261" stroke-width="6" stroke-dasharray="2 16" stroke-linecap="round"/>${LC.badge(1,25,-94,.5)}
+     <path d="M-11,-140 h22 v16 h-22z" fill="${SKIN}" stroke="${INK}" stroke-width="3.5"/>${LC.head(0,-176,{skin:SKIN})}${face}</g>`);
   const L=lerp(186,292,s), T=lerp(626,664,s);
   P.push(`<path d="M${L},748 L${L},${T+22} Q${L},${T} ${L+30},${T} L520,${T+2} Q575,${T+4} 578,${T+40} L580,748 Z" fill="${BLANKET}" stroke="${INK}" stroke-width="6" stroke-linejoin="round"/>
     <path d="M${L+20},${T+34} L565,${T+36}" stroke="#A8DADC" stroke-width="8" stroke-linecap="round"/>

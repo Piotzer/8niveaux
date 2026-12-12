@@ -89,6 +89,8 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;lett
 .ov.on{display:grid}
 .box{width:min(92vw,78vh);display:flex;flex-direction:column;gap:10px;color:#F6EBD9}
 .scr{position:relative;width:100%;aspect-ratio:1;border-radius:16px;overflow:hidden;background:#000}
+.box.wide{width:min(96vw,125vh)}
+.box.wide .scr{aspect-ratio:16/9}
 .scr svg,.scr video{position:absolute;inset:0;width:100%;height:100%;display:block}
 .vbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 .vbar .pill{height:40px;min-width:40px;padding:0 12px;background:transparent;border-color:rgba(246,235,217,.4);color:#F6EBD9}
@@ -104,7 +106,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;lett
 .note{max-width:1240px;margin:0 auto;padding:16px max(4vw,16px) 40px;color:var(--muted);font-size:14px}
 </style>
 <div class="ov" id="ov" role="dialog" aria-modal="true">
-  <div class="box">
+  <div class="box" id="vbox">
     <div class="scr" id="scr">
       <svg id="film" viewBox="0 0 1080 1080" hidden></svg>
       <video id="vplayer" playsinline preload="metadata" hidden></video>
@@ -113,6 +115,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;lett
       <button class="pp" id="pp" type="button"><svg width="16" height="16" viewBox="0 0 14 14" id="ppi"><path d="M3 1.5v11l9-5.5z" fill="currentColor"/></svg></button>
       <div class="prog" id="prog"><i id="progf"></i></div>
     </div>
+    <div class="vbar"><span class="grp" id="vvers"></span></div>
     <div class="vbar"><span class="grp" id="vlangs"></span><span class="grp" id="vstyles"></span></div>
     <p class="msg" id="msg"></p>
     <a class="dl" id="dl" href="#" download></a>
@@ -122,6 +125,7 @@ h1{margin:0;font-weight:800;font-size:clamp(32px,5vw,48px);line-height:1.05;lett
 <nav class="more" id="more"></nav>
 <p class="note" id="note"></p>
 
+<script src="anim/lignec.js"></script>
 <script src="anim/n1.js"></script>
 <script>
 {
@@ -129,7 +133,7 @@ const UI = {
   fr:{h1:"Les 8 niveaux de conscience", lead:"Touchez un niveau pour écouter son thème. Touchez à nouveau pour l'arrêter.",
       sig:"Signature de la série", lang:"Langue", mus:"Musique", steppe:"Steppe", escalier:"Escalier", level:"Niveau",
       listen:"écouter le thème", video:"Vidéo", seeVideo:"Voir la vidéo de 30 secondes du niveau", close:"Fermer la vidéo",
-      play:"Lecture", pause:"Pause", dl:"Télécharger la vidéo", only:"Pour l'instant, cette vidéo n'existe qu'en français, avec la musique steppe.",
+      anim:"Animation 30 s", histoire:"Histoire 1 min 30", fiche:"Fiche 30 s", play:"Lecture", pause:"Pause", dl:"Télécharger la vidéo", only:"Pour l'instant, cette vidéo n'existe qu'en français, avec la musique steppe.",
       m1:"Écouter les huit mélodies « escalier », versions longues comprises", m2:"Voir les mélodies dessinées en planches", fronly:" (en français)",
       steppeNote:"Musique steppe : un thème de six notes joué par des instruments des steppes (dombra, kobyz, flûte, tambour, bourdon) synthétisés en code.",
       escalierNote:"Musique escalier : huit mélodies d'une même famille, qui partagent leurs quatre premières notes, jouées par des instruments d'orchestre échantillonnés.",
@@ -137,7 +141,7 @@ const UI = {
   ru:{h1:"8 уровней сознания", lead:"Нажмите на уровень, чтобы послушать его тему. Нажмите ещё раз, чтобы остановить.",
       sig:"Позывной серии", lang:"Язык", mus:"Музыка", steppe:"Степь", escalier:"Лестница", level:"Уровень",
       listen:"послушать тему", video:"Видео", seeVideo:"Смотреть 30-секундное видео уровня", close:"Закрыть видео",
-      play:"Смотреть", pause:"Пауза", dl:"Скачать видео", only:"Пока это видео есть только на французском языке и со степной музыкой.",
+      anim:"Мультфильм 30 с", histoire:"История 1,5 мин", fiche:"Карточка 30 с", play:"Смотреть", pause:"Пауза", dl:"Скачать видео", only:"Пока это видео есть только на французском языке и со степной музыкой.",
       m1:"Послушать восемь мелодий «Лестница», включая длинные версии", m2:"Посмотреть мелодии в рисунках", fronly:" (на французском)",
       steppeNote:"Музыка «Степь»: тема из шести нот на инструментах степей (домбра, кобыз, флейта, барабан, бурдон), синтезированных программно.",
       escalierNote:"Музыка «Лестница»: восемь мелодий одной семьи с общими первыми четырьмя нотами, на семплированных оркестровых инструментах.",
@@ -145,7 +149,7 @@ const UI = {
   en:{h1:"The 8 levels of consciousness", lead:"Tap a level to hear its theme. Tap again to stop it.",
       sig:"Series signature", lang:"Language", mus:"Music", steppe:"Steppe", escalier:"Staircase", level:"Level",
       listen:"play the theme", video:"Video", seeVideo:"Watch the 30-second video of level", close:"Close the video",
-      play:"Play", pause:"Pause", dl:"Download the video", only:"For now, this video only exists in French, with the steppe music.",
+      anim:"Animation 30 s", histoire:"Story 1:30", fiche:"Fact sheet 30 s", play:"Play", pause:"Pause", dl:"Download the video", only:"For now, this video only exists in French, with the steppe music.",
       m1:"Listen to the eight “staircase” melodies, long versions included", m2:"See the melodies drawn as plates", fronly:" (in French)",
       steppeNote:"Steppe music: a six-note theme played by steppe instruments (dombra, kobyz, flute, drum, drone) synthesized in code.",
       escalierNote:"Staircase music: eight melodies of one family, sharing their first four notes, played by sampled orchestral instruments.",
@@ -248,7 +252,9 @@ $("sig").addEventListener('click', e=>toggle(getAudio(SIG[style]), e.currentTarg
 
 /* ---------- lecteur vidéo : niveau 1 dessiné en direct, autres niveaux en MP4 ---------- */
 const film = $("film"), vp = $("vplayer");
-let level = 0, live = null, liveRaf = 0, playingLive = false;
+let level = 0, live = null, liveRaf = 0, playingLive = false, ver = "anim";
+const STORY = { 1: true, 2: true };   // niveaux qui ont aussi « histoire + fiche »
+const useLive = () => level === 1 && ver === "anim" && window.N1;
 const liveAudio = s => getAudio(`audio/n1-${s}-30s.mp3`);
 function ppIcon(on){ $("ppi").innerHTML = on ? S : P; $("pp").setAttribute("aria-label", on ? UI[lang].pause : UI[lang].play); }
 function liveLoop(){
@@ -264,7 +270,11 @@ function refreshVideo(keepTime){
   $("vlangs").querySelectorAll(".pill").forEach(b => b.addEventListener("click", () => { lang = b.dataset.l; setHash(); paint(); refreshVideo(true); }));
   $("vstyles").querySelectorAll(".pill").forEach(b => b.addEventListener("click", () => { style = b.dataset.s; setHash(); paint(); refreshVideo(true); }));
   $("ov").setAttribute("aria-label", `${u.level} ${level}`);
-  if (level === 1 && window.N1) {
+  if (!STORY[level]) ver = "anim";
+  $("vvers").innerHTML = STORY[level] ? pills(["anim", "histoire", "fiche"].map(v => [v, u[v]]), ver, "v") : "";
+  $("vvers").querySelectorAll(".pill").forEach(b => b.addEventListener("click", () => { ver = b.dataset.v; refreshVideo(false); togglePlay(); }));
+  $("vbox").classList.toggle("wide", ver !== "anim");
+  if (useLive()) {
     film.hidden = false; vp.hidden = true; vp.pause();
     const t = keepTime && live ? live.currentTime : 0, was = playingLive;
     if (live) live.pause();
@@ -277,11 +287,11 @@ function refreshVideo(keepTime){
     ppIcon(playingLive); liveLoop();
   } else {
     film.hidden = true; vp.hidden = false;
-    if (live) { live.pause(); playingLive = false; }
-    const src = `video/n${level}-${lang}-${style}.mp4`;
+    if (live) { live.pause(); playingLive = false; cancelAnimationFrame(liveRaf); }
+    const src = ver === "anim" ? `video/n${level}-${lang}-${style}.mp4` : `video/n${level}-${ver}-${lang}-${style}.mp4`;
     if (vp.dataset.src !== src) {
-      const t = keepTime && vp.dataset.l === String(level) ? vp.currentTime : 0, was = !vp.paused;
-      vp.src = src; vp.dataset.src = src; vp.dataset.l = level;
+      const t = keepTime && vp.dataset.l === `${level}-${ver}` ? vp.currentTime : 0, was = !vp.paused;
+      vp.src = src; vp.dataset.src = src; vp.dataset.l = `${level}-${ver}`;
       if (t) vp.addEventListener("loadedmetadata", () => { try { vp.currentTime = t; } catch (e) {} }, { once: true });
       if (was) vp.play().catch(() => {});
     }
@@ -291,14 +301,14 @@ function refreshVideo(keepTime){
   }
 }
 function openVideo(n){
-  stop(); level = n; playingLive = false;
+  stop(); level = n; playingLive = false; ver = "anim";
   $("ov").classList.add("on");
   refreshVideo(false);
   togglePlay();
   $("vclose").focus();
 }
 function togglePlay(){
-  if (level === 1 && live) {
+  if (useLive() && live) {
     if (playingLive) { live.pause(); playingLive = false; ppIcon(false); liveLoop(); }
     else { if (live.currentTime >= N1.duration - .05) live.currentTime = 0;
       live.play().then(() => { playingLive = true; ppIcon(true); cancelAnimationFrame(liveRaf); liveLoop(); }).catch(() => {}); }
@@ -315,7 +325,7 @@ vp.addEventListener("ended", () => ppIcon(false));
 $("pp").addEventListener("click", togglePlay);
 $("prog").addEventListener("click", e => {
   const r = $("prog").getBoundingClientRect(), k = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-  if (level === 1 && live) { live.currentTime = k * N1.duration; liveLoop(); } else if (vp.duration) vp.currentTime = k * vp.duration;
+  if (useLive() && live) { live.currentTime = k * N1.duration; liveLoop(); } else if (vp.duration) vp.currentTime = k * vp.duration;
 });
 $("vclose").addEventListener('click', closeVideo);
 $("ov").addEventListener('click', e=>{ if(e.target === $("ov")) closeVideo(); });
